@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-08-fox-companion-019',date:'2026-12-08',title:'FOX Companion 0.19 for Android',points:['When FOX stock changes during a scan, the app refreshes the current Have values and reopens the review.','Use Keep me signed in to reopen the app without entering your password again.']},
   {id:'2026-12-08-fox-companion',date:'2026-12-08',title:'FOX Companion for Android',points:['Download FOX Companion from Resources or the sign-in page. Sign in to the app with your FOX account to review and sync your Backpack.']},
  {id:"2026-12-07-fc8-packs",date:"2026-12-07",title:"FC8 Gen 6 packs",points:["Open Other items in Pack contents to see rewards without a column."]},
   {id:'2026-12-07-faster-loading',date:'2026-12-07',title:'Faster loading',points:['The site now downloads its pages all at once instead of one after the other, so it opens about three times faster on a slow connection. The tracker also reads its pack lists in parallel, and the planner pictures are much lighter.']},
