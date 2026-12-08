@@ -21,7 +21,7 @@ def check(browser, apk, width, role):
         storage:{from:function(bucket){
           if(bucket!=='fox-companion-private')throw Error(bucket);
           return {download:async function(file){
-            if(file!=='FOX-Companion-0.14-private.apk')throw Error(file);
+            if(file!=='FOX-Companion-0.15-private.apk')throw Error(file);
             return {data:new Blob([Uint8Array.from(atob(window.testFile||''),c=>c.charCodeAt(0))])};
           }};
         }},

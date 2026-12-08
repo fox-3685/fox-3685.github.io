@@ -1343,7 +1343,7 @@ function showCompanion(visible){
 async function downloadCompanion(){
   if(!ADMIN||!PRIVATE_PREVIEW_ACCESS||!U)return;
   var owner=privatePreview,button=$('get-companion'),status=$('companion-status');
-  var file='FOX-Companion-0.14-private.apk';
+  var file='FOX-Companion-0.15-private.apk';
   button.disabled=true;
   status.textContent='Checking download…';
   try{
@@ -1351,7 +1351,7 @@ async function downloadCompanion(){
     if(result.error||!result.data)throw Error('Download failed');
     var hash=await crypto.subtle.digest('SHA-256',await result.data.arrayBuffer());
     var hex=Array.from(new Uint8Array(hash),function(n){return n.toString(16).padStart(2,'0');}).join('');
-    if(hex!=='ab7c4048313a2fa2381b10866efe06548ee1035e90ca7a202f22b40baa3f85ad')throw Error('Invalid APK');
+    if(hex!=='720fbc6633f5333882f3f38b06b060c5b0e1b4732b9b38ed84e13ff5912b2b38')throw Error('Invalid APK');
     if(owner!==privatePreview||!ADMIN||!PRIVATE_PREVIEW_ACCESS)return;
     var link=document.createElement('a');
     link.download=file;
