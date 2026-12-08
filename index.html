@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦊</text></svg>">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@700&display=swap">
-<link rel="stylesheet" href="style.css?v=20261208-companion">
+<link rel="stylesheet" href="style.css?v=20261208-companion-open">
 <link rel="stylesheet" href="buildings.css?v=20261127-building-time">
 <link rel="stylesheet" href="charms.css?v=20261003-views">
 <link rel="stylesheet" href="navigation.css?v=20261114-mobile-layout"><link rel="stylesheet" href="chief-gear.css?v=20261114-mobile-layout"><link rel="stylesheet" href="chief-gear-icons.css?v=20261107-gear-badges"><link rel="stylesheet" href="war-academy.css?v=20261003-war"><link rel="stylesheet" href="experts.css?v=20261006-experts"><link rel="stylesheet" href="hero-gear.css?v=20261114-mobile-layout"><link rel="stylesheet" href="pets.css?v=20261114-mobile-layout"><link rel="stylesheet" href="widgets.css?v=20261015-widgets"><link rel="stylesheet" href="fox-news.css?v=20261016-fold-all"></head>
@@ -46,7 +46,7 @@ var CONFIG = {
    <button role="tab" aria-selected="false" data-p="matrix">Pack contents</button>
    <button role="tab" aria-selected="false" data-p="ref">Reference</button>
    <button role="tab" aria-selected="false" data-p="events">Event guide</button>
-  <button role="tab" aria-selected="false" data-p="companion" id="tab-companion" hidden>FOX Companion</button>
+  <button role="tab" aria-selected="false" data-p="companion" id="tab-companion">FOX Companion</button>
    <button role="tab" aria-selected="false" data-p="svs-prep">SvS Prep Guide</button>
 <button role="tab" aria-selected="false" data-p="foxnews">FOX News</button><button role="tab" aria-selected="false" data-p="r4">R4 roles</button><button role="tab" aria-selected="false" data-p="fortress" id="tab-fortress" hidden>Fortress rewards</button><button role="tab" aria-selected="false" data-p="foundry" id="tab-foundry" hidden>Foundry planner</button><button role="tab" aria-selected="false" data-p="canyon" id="tab-canyon" hidden>Canyon planner</button><button role="tab" aria-selected="false" data-p="layout">Layout planner</button>
    <!-- revealed only for an account the database marks as admin; the list itself
@@ -109,6 +109,7 @@ var CONFIG = {
    <button type="submit">Create account</button>
   </form>
   <p class="authmsg" id="authmsg"></p>
+  <p><a id="guest-companion" href="downloads/FOX-Companion-0.16.apk" download>Download FOX Companion for Android</a></p>
  </div>
 </div>
 
@@ -279,13 +280,12 @@ var CONFIG = {
 </section>
 <section class="panel" id="p-events" aria-label="Whiteout Survival event guide"></section>
 <section class="panel" id="p-companion" aria-label="FOX Companion">
-  <div class="card" id="companion-download" hidden>
+  <div class="card" id="companion-download">
     <img src="art-fox.png" alt="" width="52" height="52">
     <h2>FOX Companion</h2>
-    <p>Android 8+ · 0.15 Alpha · 3.2 MB</p>
+    <p>Android 8+ · 0.16 Alpha · 3.2 MB</p>
     <p>Scan your Backpack in Whiteout Survival and review changes before saving.</p>
-    <button type="button" id="get-companion">Download Android APK</button>
-    <p id="companion-status" role="status"></p>
+    <a id="get-companion" href="downloads/FOX-Companion-0.16.apk" download>Download Android APK</a>
     <p>Install on Android, sign in to FOX and select Start floating Sync.</p>
     <p class="hint">On iPhone, you can save the APK to Files for transfer. It only installs on Android.</p>
   </div>
@@ -392,6 +392,6 @@ var CONFIG = {
 <script defer src="charms.js?v=20261003-views"></script>
 <script defer src="private-preview.js?v=20261115-profile-questionnaire"></script>
 <script defer src="chief-gear-icons.js?v=20261107-gear-badges"></script><script defer src="chief-gear-data.js?v=20261003-gear"></script><script defer src="chief-gear.js?v=20261107-gear-badges"></script>
-<script defer src="war-academy-data.js?v=20261003-war"></script><script defer src="war-academy.js?v=20261005-steel"></script><script defer src="experts-data.js?v=20261107-justus-planner"></script><script defer src="experts.js?v=20261114-expert-speedups"></script><script defer src="hero-gear-data.js?v=20261003-hero"></script><script defer src="hero-gear.js?v=20261114-gen6-backpack"></script><script defer src="pets-data.js?v=20261014-pets"></script><script defer src="pets.js?v=20261014-pets"></script><script defer src="widgets-data.js?v=20261115-shards-complete"></script><script defer src="widgets.js?v=20261114-gen6-backpack"></script><script defer src="i18n-data.js?v=20261207-perf"></script><script defer src="i18n.js?v=20261118-fox-address"></script><script defer src="fox-news-data.js?v=20261111-state-transfer"></script><script defer src="fox-news.js?v=20261016-fold-all"></script><script defer src="fortress-roster.js?v=20261016-fortress-roster"></script><script defer src="fortress-rewards.js?v=20261111-gsync"></script><script defer src="app.js?v=20261208-companion"></script>
+<script defer src="war-academy-data.js?v=20261003-war"></script><script defer src="war-academy.js?v=20261005-steel"></script><script defer src="experts-data.js?v=20261107-justus-planner"></script><script defer src="experts.js?v=20261114-expert-speedups"></script><script defer src="hero-gear-data.js?v=20261003-hero"></script><script defer src="hero-gear.js?v=20261114-gen6-backpack"></script><script defer src="pets-data.js?v=20261014-pets"></script><script defer src="pets.js?v=20261014-pets"></script><script defer src="widgets-data.js?v=20261115-shards-complete"></script><script defer src="widgets.js?v=20261114-gen6-backpack"></script><script defer src="i18n-data.js?v=20261208-companion-open"></script><script defer src="i18n.js?v=20261118-fox-address"></script><script defer src="fox-news-data.js?v=20261111-state-transfer"></script><script defer src="fox-news.js?v=20261016-fold-all"></script><script defer src="fortress-roster.js?v=20261016-fortress-roster"></script><script defer src="fortress-rewards.js?v=20261111-gsync"></script><script defer src="app.js?v=20261208-companion-open"></script>
 </body>
 </html>

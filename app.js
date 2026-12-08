@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-08-fox-companion',date:'2026-12-08',title:'FOX Companion for Android',points:['Download FOX Companion from Resources or the sign-in page. Sign in to the app with your FOX account to review and sync your Backpack.']},
  {id:"2026-12-07-fc8-packs",date:"2026-12-07",title:"FC8 Gen 6 packs",points:["Open Other items in Pack contents to see rewards without a column."]},
   {id:'2026-12-07-faster-loading',date:'2026-12-07',title:'Faster loading',points:['The site now downloads its pages all at once instead of one after the other, so it opens about three times faster on a slow connection. The tracker also reads its pack lists in parallel, and the planner pictures are much lighter.']},
   {id:'2026-12-07-packs-best-filter',date:'2026-12-07',title:'Things to buy: filter by best item',points:['Choose an item in the Best item list of Things to buy to see only the packs that have it among their three best items for you. The second and third best items now show under the best one.']},
@@ -1332,44 +1333,8 @@ function checkAdmin(profile){
 /* Private feature access is confirmed by an owner-scoped server row. An admin
    flag only decides whether to ask; it never grants access to the document. */
 var privatePreview=null, PRIVATE_PREVIEW_ACCESS=false;
-function privatePage(page){return page==='private-profile'||page==='companion';}
-function showCompanion(visible){
-  $('tab-companion').hidden=!visible;
-  $('companion-download').hidden=!visible;
-  $('companion-status').textContent='';
-  $('get-companion').disabled=false;
-  if(!visible)$('p-companion').classList.remove('on');
-}
-async function downloadCompanion(){
-  if(!ADMIN||!PRIVATE_PREVIEW_ACCESS||!U)return;
-  var owner=privatePreview,button=$('get-companion'),status=$('companion-status');
-  var file='FOX-Companion-0.15-private.apk';
-  button.disabled=true;
-  status.textContent='Checking download…';
-  try{
-    var result=await SB.storage.from('fox-companion-private').download(file);
-    if(result.error||!result.data)throw Error('Download failed');
-    var hash=await crypto.subtle.digest('SHA-256',await result.data.arrayBuffer());
-    var hex=Array.from(new Uint8Array(hash),function(n){return n.toString(16).padStart(2,'0');}).join('');
-    if(hex!=='720fbc6633f5333882f3f38b06b060c5b0e1b4732b9b38ed84e13ff5912b2b38')throw Error('Invalid APK');
-    if(owner!==privatePreview||!ADMIN||!PRIVATE_PREVIEW_ACCESS)return;
-    var link=document.createElement('a');
-    link.download=file;
-    link.href=URL.createObjectURL(result.data);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(function(){URL.revokeObjectURL(link.href);},60000);
-    status.textContent='Check your downloads.';
-  }catch(e){
-    if(owner===privatePreview)status.textContent='Download unavailable. Sign in again and retry.';
-  }finally{
-    if(owner===privatePreview)button.disabled=false;
-  }
-}
-$('get-companion').onclick=downloadCompanion;
+function privatePage(page){return page==='private-profile';}
 function resetPrivatePreview(){
-  showCompanion(false);
   if(privatePreview)privatePreview.dispose();privatePreview=null;PRIVATE_PREVIEW_ACCESS=false;
   var tab=$('tab-private-profile');if(tab)tab.hidden=true;
   var panel=$('p-private-profile');if(panel){panel.replaceChildren();panel.classList.remove('on');}
@@ -1383,7 +1348,7 @@ async function checkPrivatePreview(){
   privatePreview=controller;
   var access=await controller.check();
   if(!U||U.id!==owner||privatePreview!==controller)return;
-  PRIVATE_PREVIEW_ACCESS=access;showCompanion(access);$('tab-private-profile').hidden=!access;syncCategories();
+  PRIVATE_PREVIEW_ACCESS=access;$('tab-private-profile').hidden=!access;syncCategories();
 }
 
 function renderTop(){

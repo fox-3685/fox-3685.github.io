@@ -6,3 +6,4 @@
 # Artwork is binary; never touch it
 *.png binary
 *.jpg binary
+*.apk binary
