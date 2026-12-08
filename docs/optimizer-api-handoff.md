@@ -1,3 +1,5 @@
+> Historical notes only. The external import has been retired in the source. Follow [Map Sync](map-sync.md) to disconnect the deployed services. Do not use the previous setup steps below.
+
 # WhiteoutStats profile import handoff
 
 Prepared on 11 November 2026. Resume work on FOX's private "Optimise your profile" feature by importing available player data from the existing WhiteoutStats integration.

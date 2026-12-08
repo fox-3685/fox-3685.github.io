@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var root, state, storageKey, shownCount = '', gameMsg = '', gameGone = [], goneArmed = null;
+  var root, state, storageKey, shownCount = '';
   var nextId = 1;
   function id() { return String(Date.now()) + '-' + String(nextId++); }
   var SITES = [
@@ -288,9 +288,6 @@
       '<section class="fr-card"><div class="fr-card-head"><h3>Current sites</h3><span>' + state.sites.length + ' selected</span></div><p>Select only the fortresses and strongholds your alliance currently controls. Their chests and special rewards are added below.</p><div class="fr-sites">' + siteCards + '</div><p class="fr-note">Special reward names can be edited in the reward pools.</p></section>' +
       '<section class="fr-card"><div class="fr-card-head"><h3>1. Members</h3><span>' + state.members.length + '</span></div><p>Members with the Max role receive the per-player maximum. Excluded members, including Ricky Lahey, are ignored. Paste one additional name per line.</p>' +
       '<div class="fr-add"><textarea id="fr-names" rows="3" placeholder="One member per line" aria-label="Member names"></textarea><button type="button" class="fr-primary" data-action="add-members">Add members</button></div>' +
-      '<div class="fr-game"><button type="button" class="fr-secondary" data-action="game-sync">Update from game</button><span>Names, ranks (R1–R5) and power of FOX members, from whiteoutstats.com. Max members stay Max.</span></div>' +
-      (gameMsg ? '<p class="fr-game-msg" role="status">' + escapeHTML(gameMsg) + '</p>' : '') +
-      (goneMembers().length ? '<div class="fr-game"><button type="button" class="fr-secondary fr-danger" data-action="remove-gone">' + (goneArmed ? 'Tap again to remove ' + goneMembers().length + ' member' + (goneMembers().length === 1 ? '' : 's') : 'Remove the ' + goneMembers().length + ' member' + (goneMembers().length === 1 ? '' : 's') + ' not in FOX') + '</button><span>Deletes them and their rewards from this list. This cannot be undone.</span></div>' : '') +
       (state.members.length ? '<div class="fr-list-tools"><input id="fr-member-search" type="search" placeholder="Find member" aria-label="Find member">' + sortButtons('members', memberSort, 'Sort members') + '</div><div class="fr-scroll fr-members-scroll"><table><thead><tr><th>Member</th><th>Exclude</th><th>Role</th><th>Power</th><th>Contribution</th></tr></thead><tbody>' + memberRows + '</tbody></table></div>' : '<p class="fr-empty">No members yet.</p>') +
       '<p class="fr-note">Contribution rates each member’s engagement from 1 to 4. Max members do not need a rating.</p></section>' +
       '<section class="fr-card"><div class="fr-card-head"><h3>2. Reward pools</h3><span>' + state.rewards.length + '</span></div><p>Enter the in-game per-player maximum for each pool before giving Max members their full share.</p>' +
@@ -337,92 +334,6 @@
     });
     return rows;
   }
-  function ago(t) {
-    var m = Math.round((Date.now() - Date.parse(t)) / 60000);
-    return !(m >= 0) ? 'recently' : m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
-  }
-  /* "Update from game": the FOX roster that the wos-sync Edge Function copies from whiteoutstats.com
-     (window.FOXGameData in app.js). Members are matched by player id (cid), then by name; missing ones are
-     added; the in-game rank sets R1–R5 unless the member is Max; power follows the game. Nobody is removed:
-     members no longer in FOX are listed so the user can exclude or remove them. */
-  /* Names compared loosely, because the built-in list was typed from screenshots while the game sends the real,
-     often decorated names: compatibility letters folded (ᴬᴰᴿᴵᴬᴺ → adrian), accents and symbols dropped, case
-     ignored. A strong match (same player id, same name or same folded name) wins; otherwise one folded name
-     containing the other (3+ letters), the closest power breaking ties. */
-  /* Look-alike letters of decorated names (ΔĐŘɨΔŇ → adrian): Greek, Cyrillic, stroked letters, small capitals. */
-  var FOLD = (function () { var o = {}; 'Δa δd Λa λa Αa αa Βb βb Εe εe Σe σo ςs Ηh ηn Ιi ιi Κk κk Μm μu Νn νv Οo οo Ρp ρp Τt τt Υy υu Χx χx Ωo ωw Πn πn Θo θo Φo φo Γr γy Ζz ζz Аa аa Вb вb Еe еe Кk кk Мm мm Нh нh Оo оo Рp рp Сc сc Тt тt Уy уy Хx хx Ьb ьb Яr яr Иn иn Дd дd Лl лl Цu цu Гr гr Шw шw Щw щw Пn пn Фo фo Эe эe Đd đd Ɨi ɨi Łl łl Øo øo Ħh ħh Ŧt ŧt Ƀb ƀb Ɍr ɍr Ƶz ƶz ßb Ææe æae Œoe œoe ıi ȷj Ɇe ɇe Ɏy ɏy Ðd ðd Þp þp Ɛe ɛe Ɔo ɔo ɑa ɡg ᴀa ʙb ᴄc ᴅd ᴇe ꜰf ғf ɢg ʜh ɪi ᴊj ᴋk ʟl ᴍm ɴn ᴏo ᴘp ʀr ꜱs ᴛt ᴜu ᴠv ᴡw ʏy ᴢz @a $s €e ¥y £l ¢c'.split(' ').forEach(function (t) { o[t.charAt(0)] = t.slice(1); }); return o; }());
-  /* Members who changed their in-game name (old folded name → new one), confirmed by Adrian on 11 Nov 2026 and
-     paired by power growth (Talie 367.6M → Glitter Menace 432.6M, SkyMnky 425.5M → Hercutease 502.0M). */
-  var RENAMED = { talie: 'glittermenace', skymnky: 'hercutease' };
-  function nameKey(value) {
-    var key = String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^\x00-\x7f]/g, function (c) { return FOLD[c] || ''; }).replace(/[@$]/g, function (c) { return FOLD[c]; })
-      .toLowerCase().replace(/[^a-z0-9]/g, '');
-    return RENAMED[key] || key;
-  }
-  function strongMatch(r, name) {
-    var key = nameKey(name);
-    return state.members.find(function (m) { return m.cid === r.chief_id; }) ||
-      state.members.find(function (m) { return !m.cid && m.name.toLowerCase() === name.toLowerCase(); }) ||
-      (key.length >= 3 ? state.members.find(function (m) { return !m.cid && nameKey(m.name) === key; }) : null);
-  }
-  function looseMatch(r, name) {
-    var key = nameKey(name), power = Number(r.power) || 0;
-    if (key.length < 3) return null;
-    var found = state.members.filter(function (m) {
-      var k = nameKey(m.name);
-      return !m.cid && k.length >= 3 && (k.indexOf(key) >= 0 || key.indexOf(k) >= 0);
-    });
-    found.sort(function (a, b) { return Math.abs((a.power || 0) - power) - Math.abs((b.power || 0) - power); });
-    return found[0] || null;
-  }
-  function goneMembers() { return state.members.filter(function (m) { return gameGone.indexOf(m.id) >= 0; }); }
-  function removeGone() {
-    var gone = goneMembers();
-    if (!gone.length) return;
-    if (!goneArmed) { goneArmed = setTimeout(function () { goneArmed = null; render(); }, 5000); render(); return; }
-    clearTimeout(goneArmed); goneArmed = null;
-    state.members = state.members.filter(function (m) { return gameGone.indexOf(m.id) < 0; });
-    Object.keys(state.allocation).forEach(function (key) { gone.forEach(function (m) { delete state.allocation[key][m.id]; }); });
-    gameGone = [];
-    gameMsg = gone.length + ' member' + (gone.length === 1 ? '' : 's') + ' not in FOX removed: ' + gone.map(function (m) { return m.name; }).join(', ') + '.';
-    save(); render();
-  }
-  function syncFromGame() {
-    var store = window.FOXGameData;
-    if (!store) { gameMsg = 'In-game data is not available here.'; render(); return; }
-    gameMsg = 'Reading the FOX roster from the game…'; render();
-    store.players().then(function (rows) {
-      if (rows === undefined) { gameMsg = 'Sign in to read the FOX roster from the game.'; render(); return; }
-      var fox = (rows || []).filter(function (r) { return r.alliance === 'FOX' && String(r.nick_name || '').trim(); });
-      if (!fox.length) { gameMsg = 'No FOX roster yet: it appears once the whiteoutstats.com sync is running.'; render(); return; }
-      var added = 0, roles = 0, renamed = 0, seen = {}, matched = {};
-      /* Strong matches first for everyone, so a loose match never takes a member that has an exact one. */
-      fox.forEach(function (r) {
-        var member = strongMatch(r, String(r.nick_name).trim().slice(0, 60));
-        if (member) { matched[r.chief_id] = member; member.cid = r.chief_id; }
-      });
-      fox.forEach(function (r) {
-        var name = String(r.nick_name).trim().slice(0, 60);
-        var member = matched[r.chief_id] || looseMatch(r, name);
-        var role = r.alliance_rank >= 1 && r.alliance_rank <= 5 ? 'r' + r.alliance_rank : null;
-        if (!member) { member = { id: id(), name: name, role: role || 'r1', power: 0, contribution: 1, excluded: false }; state.members.push(member); added++; }
-        else if (role && !isMax(member) && member.role !== role) { member.role = role; roles++; }
-        if (member.name !== name && seen[member.id] === undefined && member.name) renamed++;
-        member.cid = r.chief_id;
-        member.name = name;
-        if (r.power != null) member.power = powerNumber(r.power);
-        seen[member.id] = true;
-      });
-      /* Everyone the game roster did not match, excluded members included: "Remove" deletes them on request. */
-      var gone = state.members.filter(function (m) { return !seen[m.id]; });
-      gameGone = gone.map(function (m) { return m.id; });
-      var latest = fox.map(function (r) { return r.roster_at; }).filter(Boolean).sort().pop();
-      gameMsg = 'FOX roster from the game' + (latest ? ' (read ' + ago(latest) + ')' : '') + ': ' + fox.length + ' members, ' + added + ' added, ' + renamed + ' renamed to their in-game name, ' + roles + ' role' + (roles === 1 ? '' : 's') + ' updated.' +
-        (gone.length ? ' Not in FOX in game: ' + gone.map(function (m) { return m.name; }).join(', ') + '.' : '');
-      save(); render();
-    }, function (e) { gameMsg = 'In-game data unavailable: ' + (e && e.message || 'error'); render(); });
-  }
   function message(value) { var el = root.querySelector('#fr-message'); if (el) el.textContent = value; }
   function onInput(event) {
     if (event.target.id !== 'fr-member-search') return;
@@ -453,12 +364,6 @@
       var name = root.querySelector('#fr-reward-name').value.trim().slice(0, 80);
       if (!name) { root.querySelector('#fr-reward-name').focus(); return; }
       state.rewards.push({ id: id(), name: name, quantity: Math.max(1, integer(root.querySelector('#fr-reward-quantity').value)), cap: integer(root.querySelector('#fr-reward-cap').value) });
-    } else if (button.dataset.action === 'remove-gone') {
-      removeGone();
-      return;
-    } else if (button.dataset.action === 'game-sync') {
-      syncFromGame();
-      return;
     } else if (button.dataset.action === 'propose') {
       propose();
       return;

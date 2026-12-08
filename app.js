@@ -629,6 +629,8 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {"id": "2026-12-09-fox-companion-021", "date": "2026-12-09", "title": "FOX Companion 0.21 for Android", "points": ["Backpack sync is available to every FOX member. Only the site owner can use Map Sync to update HQ, city and flag positions in the Layout Planner."]},
+  {"id": "2026-12-09-map", "date": "2026-12-09", "title": "Layout Planner and Fortress rewards", "points": ["Manage your layout and Fortress roster in FOX. Saved plans and member lists are still available. External roster imports have ended."]},
   {id:'2026-12-08-event-guides',date:'2026-12-08',title:'Expanded Event Guide',points:['Search by event, item or tactic in Resources. Each guide includes practical decisions and links to its sources.','Use the shortcuts for common events or jump to the generation timeline.']},
   {id:'2026-12-08-fox-companion-020',date:'2026-12-08',title:'FOX Companion 0.20 for Android',points:["The scanner now looks for shards and widgets for all 19 heroes, including Renee’s widget. Check the counts before saving.","If the scanner misses an item, open Match other tiles, choose the item in your Backpack and enter your total. Tick each manual change before saving."]},
   {id:'2026-12-08-fox-companion-019',date:'2026-12-08',title:'FOX Companion 0.19 for Android',points:['When FOX stock changes during a scan, the app refreshes the current Have values and reopens the review.','Use Keep me signed in to reopen the app without entering your password again.']},
@@ -665,11 +667,7 @@ var UPDATES=[
  {id:'2026-11-12-foundry-regular-player',date:'2026-11-12',title:'Foundry player roles',points:['Keep tapping the same player to cycle through the team menu, Lead, Gatherer and regular player.']},
  {id:'2026-11-12-foundry-roster',date:'2026-11-12',title:'Move players between Foundry teams',points:['Tap a player to open the team menu. Tap the same name again for Lead, then Gatherer, then back to the team menu.']},
   {"id":"2026-11-11-state-transfer","date":"2026-11-11","title":"November State Transfer: State #3685 in Group 14","points":["The transfer event runs from November 8 through November 14 (UTC)."]},
-  {id:'2026-11-11-layout-sync',date:'2026-11-11',title:'Layout planner: sync each alliance from the game',points:['In-game positions has one Sync button per alliance: it reads that alliance from whiteoutstats.com right now and moves every member\'s city to where it stands in game. Admins and R4 editors get fresh data; others use the last data read.']},
   {id:'2026-11-11-fortress-power',date:'2026-11-11',title:'Fortress rewards: power',points:['Each member\'s power is shown in Members and Distribution, and both lists can be sorted by power.']},
-  {id:'2026-11-11-fortress-remove-gone',date:'2026-11-11',title:'Fortress rewards: remove members who left',points:['After Update from game, one button removes every member who is no longer in FOX in game, with their rewards.']},
-  {id:'2026-11-11-fortress-game',date:'2026-11-11',title:'Fortress rewards: members from the game',points:['Update from game adds missing FOX members and updates their rank (R1–R5) and power from whiteoutstats.com. Max members stay Max, and nobody is removed.']},
-  {id:'2026-11-11-layout-gamepos',date:'2026-11-11',title:'Layout planner: cities from the game',points:['Place FOX + NGT cities from game puts every FOX and NGT member\'s city where it stands in game, read from whiteoutstats.com every few hours. Undo brings your layout back.']},
   {id:'2026-11-11-fortress-sort',date:'2026-11-11',title:'Fortress rewards: R4/R5 back, and sorting',points:['R4 and R5 are roles again, rated by contribution like R1–R3; only Max gets the per-player maximum. Members and Distribution can be sorted by role or by name.']},
   {id:'2026-11-11-fortress-max',date:'2026-11-11',title:'Fortress rewards: Max role',points:['R4 and R5 no longer get the maximum automatically. Give the Max role to anyone who should receive the per-player maximum; former R4/R5 members start as Max and can be changed.']},
   {id:'2026-11-10-layout-globe',date:'2026-11-10',title:'Layout planner: globe buff',points:['Select a city and tick Globe buff: a dashed yellow square shows the 8 city spots around it that get the damage boost, and each boosted city gets a yellow dot.']},
@@ -1959,21 +1957,82 @@ window.FOXLayoutStore={
     return SB.from('user_layouts').select('data').eq('user_id',U.id).maybeSingle().then(function(r){if(r.error)throw r.error;return r.data?r.data.data:null;});},
   save:function(data){if(!SB||!U)return Promise.reject(new Error('signed out'));
     return SB.from('user_layouts').upsert({user_id:U.id,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(r){if(r.error)throw r.error;});}};
-/* In-game data copied from whiteoutstats.com by the wos-sync Edge Function (table wos_players, read-only for
-   members): FOX and NGT rosters with each member's map position. players() resolves undefined when signed out. */
-window.FOXGameData={
-  players:function(){if(!SB||!U)return Promise.resolve(undefined);
-    return SB.from('wos_players').select('chief_id,nick_name,alliance,alliance_rank,power,furnace_level,x,y,pos_at,roster_at').then(function(r){if(r.error)throw r.error;return r.data||[];});},
-  /* Asks wos-sync to read one alliance from whiteoutstats.com now (admins and R4 editors). Resolves {status, data}. */
-  refresh:function(tag,roster){if(!SB||!U)return Promise.resolve({status:401,data:{ok:false,error:'sign_in'}});
-    return SB.auth.getSession().then(function(s){var tok=s&&s.data&&s.data.session&&s.data.session.access_token;
-      return fetch(CONFIG.url+'/functions/v1/wos-sync',{method:'POST',headers:{'Content-Type':'application/json',apikey:CONFIG.key,Authorization:'Bearer '+(tok||CONFIG.key)},body:JSON.stringify({tag:tag,roster:!!roster})})
-        .then(function(r){return r.json().catch(function(){return {};}).then(function(d){return {status:r.status,data:d};});});});}};
-function mountLayout(){var p=$('p-layout');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="layout.html?v=20261203-hardening#u='+encodeURIComponent(U&&U.id||'')+'" title="Alliance layout planner"></iframe>';
-  /* On phones the frame grows to the whole planner page, so only the site page scrolls (no scroll inside a scroll). */
-  var f=p.querySelector('iframe');f.onload=function(){var d=f.contentDocument,app=d&&d.querySelector('.app');if(!app)return;
-    var size=function(){f.style.height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';};
-    size();if(window.ResizeObserver)new ResizeObserver(size).observe(app);window.addEventListener('resize',size);};}
+function mountLayout(){
+  var panel=$('p-layout');
+  if(!panel||panel.querySelector('iframe'))return;
+  var url='layout.html?v=20261209-map',owner=U&&U.id;
+  function frame(src,title,ready){
+    var f=document.createElement('iframe');
+    f.className='foundry-frame';f.title=title;
+    f.onload=function(){
+      var app=f.contentDocument&&f.contentDocument.querySelector('.app');
+      if(!app)return;
+      function size(){if(f.clientWidth)f.style.height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';}
+      size();if(window.ResizeObserver)new ResizeObserver(size).observe(app);
+      if(ready)ready(f);
+    };
+    f.src=src;panel.appendChild(f);return f;
+  }
+  var plan=frame(url+'#u='+encodeURIComponent(owner||''),'Alliance layout planner');
+  if(!ADMIN||!owner)return;
+  var bar=document.createElement('div'),actual=null,latest=null,loading=false,stopped=false;
+  bar.hidden=true;bar.style.marginBottom='10px';
+  bar.innerHTML='<button class="chip" type="button">Actual map</button> <button class="chip" type="button">Planned layout</button> <span role="status"></span>';
+  panel.insertBefore(bar,plan);
+  var buttons=bar.querySelectorAll('button'),status=bar.querySelector('span');
+  function select(showActual){
+    plan.style.display=showActual?'none':'';
+    if(actual)actual.style.display=showActual?'':'none';
+    buttons[0].setAttribute('aria-pressed',String(showActual));
+    buttons[1].setAttribute('aria-pressed',String(!showActual));
+  }
+  var preferActual=true;
+  buttons[0].onclick=function(){preferActual=true;select(true);};
+  buttons[1].onclick=function(){preferActual=false;select(false);};
+  function clear(){
+    select(false);bar.hidden=true;latest=null;
+    if(actual)actual.remove();
+    actual=null;
+  }
+  function display(f){
+    if(f!==actual||!latest)return;
+    if(!f.contentWindow.showFoxMap||!f.contentWindow.showFoxMap(latest)){
+      clear();return;
+    }
+    if(bar.hidden){bar.hidden=false;select(preferActual);}
+    var when=Date.parse(latest.updatedAt);
+    var label='FOX Companion'+(Number.isFinite(when)?' · '+new Date(when).toLocaleString():'');
+    if(status.textContent!==label)status.textContent=label;
+  }
+  async function poll(){
+    if(stopped||loading||document.hidden||!panel.offsetWidth)return;
+    loading=true;
+    try{
+      var r=await SB.rpc('fox_map_snapshot');
+      if(stopped||!U||U.id!==owner||!ADMIN||r.error||!r.data){clear();return;}
+      latest=r.data;
+      if(!actual){
+        actual=frame(url+'&view=actual','Actual map',display);
+        actual.style.display='none';
+      }else if(actual.contentWindow.showFoxMap)display(actual);
+    }catch(e){clear();}
+    finally{loading=false;}
+  }
+  var timer=setInterval(poll,15000);
+  document.addEventListener('visibilitychange',poll);
+  if(window.IntersectionObserver){
+    var observer=new IntersectionObserver(function(entries){if(entries[0].isIntersecting)poll();});
+    observer.observe(panel);
+  }
+  var auth=SB.auth.onAuthStateChange(function(event,session){
+    if(event!=='SIGNED_OUT'&&(!session||session.user.id===owner))return;
+    stopped=true;clear();clearInterval(timer);
+    document.removeEventListener('visibilitychange',poll);
+    if(observer)observer.disconnect();
+    if(auth&&auth.data)auth.data.subscription.unsubscribe();
+  });
+  poll();
+}
 function mountEventGuide(){var p=$('p-events');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="events.html?v=20261208-guides" title="Whiteout Survival event guide"></iframe>';}
 function mountSvsPrepGuide(){
   var panel=$('p-svs-prep');

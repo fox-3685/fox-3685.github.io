@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KytnYOWEBB8QBNf52kocjVvz3QFqYLETricA98V5gHg='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UN37eL4PLqh57RuuuV3E1ORt8lAnRCQ4emKvxbB9lvI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Alliance layout planner (Alliance tab, every member). Self-contained page shown in an iframe by
      mountLayout() in app.js. Each member's layout is saved on their account (see "account storage" at
@@ -65,7 +65,9 @@ textarea{min-height:64px;font:12px var(--num);resize:vertical}
 .alrow .alTag{font:600 13px var(--head);letter-spacing:.06em;text-transform:uppercase}
 .alrow .btn{padding:7px 0}
 .alrow .btn:disabled{opacity:.3;cursor:default}
-.gsync{display:flex;flex-wrap:wrap;gap:6px}.gsync .btn{border-left-width:5px}.gsync .btn:disabled{opacity:.45;cursor:default}
+.actual .tools,.actual aside>section:not(.observed),.actual #copyLink,.actual #shareMsg~*,.actual #renumBtn,.actual #renumBtn+span,.actual .share-actions+.row{display:none}
+.actual .stats{grid-template-columns:repeat(2,1fr)}
+.actual .stats>div:not(:first-child):not(:nth-child(3)){display:none}
 .alcnt{grid-column:2/-1;font-size:11px;color:var(--muted);margin:-1px 0 8px}
 .aladd{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px;margin-top:4px}
 .list{max-height:330px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)}
@@ -131,7 +133,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
   </div>
 
   <aside>
-    <section class="card">
+    <section class="card observed">
       <h2>Overview</h2>
       <div class="stats">
         <div class="stat"><b id="sCities">0</b><span>Cities</span></div>
@@ -153,13 +155,6 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
     <section class="card">
       <h2>Legend</h2>
       <ul class="legend" id="legend"></ul>
-    </section>
-
-    <section class="card">
-      <h2>In-game positions</h2>
-      <p class="sub" style="margin:0 0 8px">One button per alliance: it asks whiteoutstats.com for that alliance's members right now (state 3685, the tag must match the game) and moves each member's city to where it stands in game; a member not on the map yet is added. Locked cities and the other alliances stay as they are. Undo brings everything back.</p>
-      <div class="gsync" id="gameBtns"></div>
-      <p class="msg" id="gameMsg"></p>
     </section>
 
     <section class="card">
@@ -187,14 +182,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
       <p class="msg" id="selInfo"></p>
     </section>
 
-    <section class="card">
+    <section class="card observed">
       <h2>All elements · X:Y</h2>
       <div class="row" style="margin-bottom:8px"><button type="button" class="btn" id="renumBtn">Renumber cities</button><span class="sub">Unnamed cities become City 1, City 2… FOX first, closest to the trap first</span></div>
       <input type="search" id="search" placeholder="Find a member, element or X:Y…" aria-label="Find an element">
       <div class="list" id="list"></div>
     </section>
 
-    <section class="card">
+    <section class="card observed">
       <h2>Share and import</h2>
       <div class="row share-actions"><button type="button" class="btn main" id="copyLink">Copy WOS Nerds link</button><button type="button" class="btn" id="copyCode">Copy layout code</button><button type="button" class="btn" id="exportJpeg">Export JPEG</button></div>
       <div class="row" style="margin-top:6px"><button type="button" class="btn" id="reset">Reload starting map</button></div>
@@ -236,6 +231,8 @@ function cleanAnchor(a,d){return a&&typeof a==='object'?{x:cInt(a.x,d.x),y:cInt(
 
 var SIZE={city:2,flag:1,building:3,hq:3,node:2,obstacle:1};
 /* The account id arrives in the hash (never sent to the server) and keeps each member's saved layout apart. */
+var actual=new URLSearchParams(location.search).get('view')==='actual';
+if(actual)document.body.classList.add('actual');
 var SFX=(location.hash.match(/[#&]u=([\w-]+)/)||[])[1];SFX=SFX?'-'+SFX:'';
 var GRID=30, KEY='fox-layout-v1'+SFX;
 
@@ -285,11 +282,12 @@ function lockKey(k){return k==='flag'||k==='hq'?k+'-'+curAl:k;}
 function lockName(k){var m=/^(flag|hq)-(.+)$/.exec(k);return m?alTag(m[2])+(m[1]==='flag'?' flags':' HQs'):LOCKNAME[k]||k;}
 function snapshot(){return JSON.stringify({ents:ents,anchor:anchor,alliances:ALS});}
 function pushHistory(){history.push(snapshot());if(history.length>60)history.shift();}
-function save(){try{localStorage.setItem(KEY,snapshot());}catch(e){}cloudSave();}
+function save(){if(actual)return;try{localStorage.setItem(KEY,snapshot());}catch(e){}cloudSave();}
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.ents)){ents=cleanEnts(s.ents);anchor=cleanAnchor(s.anchor,anchor);ALS=cleanAls(s.alliances);return true;}}catch(e){}return false;}
 /* Every member starts from the joint FOX + NGT map without its cities (HQs, Bear Traps, banners, nodes) and builds from there. */
 function rowEnt(r){var e={type:r[0],x:r[1],y:r[2],w:SIZE[r[0]]||1};if(r[0]==='city')e.name=r[3];if(r[4])e.al=r[4];return e;}
 function startMap(){return JOINT.filter(function(r){return r[0]!=='city';}).map(rowEnt);}
+if(!actual){
 if(!load())ents=startMap();
 ensureAlliances();
 /* Layouts saved before 29 Oct 2026 still hold the starting map's cities: remove every city once, keep the rest. */
@@ -297,6 +295,7 @@ try{if(!localStorage.getItem('fox-layout-nocities'+SFX)){if(ents.some(function(e
 /* A layout that is still exactly the previous starting map, untouched, moves to the joint map. */
 (function(){var sig=function(l){return l.map(function(e){return e.type+':'+e.x+':'+e.y;}).sort().join('|');};
   if(sig(ents)===sig(OLD_START.map(rowEnt))){ents=startMap();save();}})();
+}else{ALS=[mkAl('fox')];locks={};showCoords=true;}
 
 /* ---------- game rules (as the WOS Nerds planner applies them) ---------- */
 function center(o){return {x:o.x+o.w/2-.5,y:o.y+o.w/2-.5};}
@@ -353,7 +352,11 @@ function toGrid(sx,sy){var t=rc(),dx=(sx-view.ox)/view.s,dy=(sy-view.oy)/view.s;
 function rotateView(step){var r=wrap.getBoundingClientRect(),mid=toGrid(r.width/2,r.height/2);ROT=((ROT+step)%360+360)%360;try{localStorage.setItem('fox-layout-rot'+SFX,String(ROT));}catch(e){}
   var c=toScreen(mid.x,mid.y);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;draw();}
 function resize(){dpr=window.devicePixelRatio||1;var r=wrap.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);draw();}
-function fit(){var r=wrap.getBoundingClientRect();if(!ents.length){view={s:16,ox:r.width/2,oy:r.height/2};return draw();}
+var needsFit=false;
+function fit(){var r=wrap.getBoundingClientRect();
+  needsFit=!r.width||!r.height;
+  if(needsFit)return;
+  if(!ents.length){view={s:16,ox:r.width/2,oy:r.height/2};return draw();}
   var t=rc(),xs=[],ys=[];ents.forEach(function(e){[[e.x,e.y],[e.x+e.w,e.y],[e.x,e.y+e.w],[e.x+e.w,e.y+e.w]].forEach(function(p){xs.push(p[0]*t.c-p[1]*t.s);ys.push(p[0]*t.s+p[1]*t.c);});});
   var w=Math.max(1,Math.max.apply(null,xs)-Math.min.apply(null,xs)),h=Math.max(1,Math.max.apply(null,ys)-Math.min.apply(null,ys));
   view.s=Math.max(.35,Math.min(40,Math.min((r.width-40)/w,(r.height-90)/h)));
@@ -467,7 +470,7 @@ function panel(){analyse();var cities=ents.filter(function(e){return e.type==='c
     else if(isCity){var over=globesOver(selected);if(over.length)gi=' · boosted by the globe of '+over.map(function(o){return o.name||'(no name)';}).join(', ');}
     $('selInfo').textContent='In-game X:'+g.x+' Y:'+g.y+(isCity?' · march to Bear Trap '+(t.length?t.map(function(x){return x+'s';}).join(' / '):'–'):'')+gi;}
   else $('selCard').hidden=true;
-  $('meta').textContent=cities.length+' cities · anchor X:'+anchor.x+' Y:'+anchor.y+(cloud&&cloud.msg?' · '+cloud.msg:'');renderAlliances();renderGen();}
+  $('meta').textContent=cities.length+' cities · '+(actual?'FOX HQ':'anchor')+' X:'+anchor.x+' Y:'+anchor.y+(cloud&&cloud.msg?' · '+cloud.msg:'');renderAlliances();renderGen();}
 /* Alliances card, toolbar picker, selection picker and legend. Rebuilt only when the alliances or their
    counts change, so a field being typed in is never replaced under the cursor. */
 function alOptions(){return ALS.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.tag+(a.name?' · '+a.name:''))+'</option>';}).join('');}
@@ -481,10 +484,7 @@ function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,
   $('alPick').innerHTML=alOptions();$('alPick').value=curAl;$('alPick').style.borderLeftColor=alColor(curAl);$('selAl').innerHTML=alOptions();if(selected&&hasAl(selected.type))$('selAl').value=alOf(selected);
   $('legend').innerHTML=ALS.map(function(a){return '<li><i style="background:'+esc(a.color)+'"></i>'+esc(a.tag)+' banner</li><li><i style="background:'+shade(a.color,.4)+'"></i>'+esc(a.tag)+' city</li>';}).join('')
     +'<li><i style="background:#5A1E26"></i>City outside its banners</li><li><i style="background:#5C4318"></i>Same name as another city</li><li><i class="lk"></i>Locked</li><li><i class="hx"></i>Ground covered twice</li><li><i class="gz"></i>Globe buff (8 cities around)</li><li><i class="gb"></i>City boosted by a globe</li>';
-  renderGameButtons();paintLocks();}
-function renderGameButtons(){var box=$('gameBtns');if(!box)return;
-  box.innerHTML=ALS.map(function(a){return '<button type="button" class="btn" data-gsync="'+esc(a.id)+'" style="border-left-color:'+esc(a.color)+'" title="Ask whiteoutstats.com for '+esc(a.tag)+' now and place its cities">Sync '+esc(a.tag)+'</button>';}).join('');
-  if(window.__gameBusy)[].forEach.call(box.querySelectorAll('button'),function(b){b.disabled=true;});}
+  paintLocks();}
 /* Every city carries a unique number (num). New, pasted or imported cities get the next free one;
    "Renumber cities" redoes them in order: FOX then NGT, each from the closest to its own trap. */
 function ensureNums(){var seen={},max=0;ents.forEach(function(e){if(e.type==='city'&&e.num>max)max=e.num;});
@@ -505,6 +505,12 @@ function local(ev){var r=cv.getBoundingClientRect();return {x:ev.clientX-r.left,
 cv.addEventListener('pointerdown',function(ev){cv.setPointerCapture(ev.pointerId);var p=local(ev);pointers.set(ev.pointerId,p);
   if(pointers.size===2){var ps=[...pointers.values()];pinch={d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),s:view.s};drag=null;return;}
   var g=toGrid(p.x,p.y),gx=Math.floor(g.x),gy=Math.floor(g.y),e=hit(g.x,g.y);
+  if(actual){
+    selected=e||null;drag={pan:true,sx:p.x,sy:p.y,ox:view.ox,oy:view.oy};
+    var pos=e&&gameCoord(e);
+    $('hint').textContent=e?(e.name||nameOf(e))+'  X:'+pos.x+' Y:'+pos.y:'Drag to pan. Scroll or pinch to zoom.';
+    draw();return;
+  }
   if(pasting){lastGrid={x:gx,y:gy};placePaste(pasteBase(lastGrid),false);draw();return;}
   if(tool==='delete'){if(e&&isLocked(e)){$('hint').textContent=lockName(kindOf(e))+' are locked. Unlock them in the toolbar to delete one.';return;}if(e){pushHistory();ents.splice(ents.indexOf(e),1);if(selected===e)selected=null;refresh();}return;}
   /* Ctrl (Cmd on Mac) + click adds or removes one element; Ctrl + drag on empty ground adds a box to the selection. */
@@ -801,7 +807,7 @@ function placePaste(base,search){var spot=clipFits(base.x,base.y)?base:null;
   $('hint').textContent=added.length+' element'+(added.length>1?'s':'')+' pasted and selected. Drag one to move the group.';}
 $('renumBtn').onclick=function(){pushHistory();renumber();refresh();$('hint').textContent='Cities renumbered 1 to '+ents.filter(function(e){return e.type==='city';}).length+'. Undo restores the previous numbers.';};
 $('copyBtn').onclick=copySel;$('pasteBtn').onclick=pasteSel;
-document.addEventListener('keydown',function(ev){var t=ev.target&&ev.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+document.addEventListener('keydown',function(ev){if(actual)return;var t=ev.target&&ev.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='c'||ev.key==='C')){ev.preventDefault();copySel();return;}
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='v'||ev.key==='V')){ev.preventDefault();pasteSel();return;}
   if(ev.key==='Escape'&&pasting){pasting=false;draw();$('hint').textContent='Paste cancelled. The copy is still available.';return;}
@@ -809,7 +815,7 @@ document.addEventListener('keydown',function(ev){var t=ev.target&&ev.target.tagN
   if((ev.key==='Delete'||ev.key==='Backspace')&&multi.length){ev.preventDefault();var del=multi.filter(function(e){return !isLocked(e);});if(!del.length)return;pushHistory();ents=ents.filter(function(e){return del.indexOf(e)<0;});multi=[];selected=null;refresh();$('hint').textContent=del.length+' elements removed. Undo brings them back.';}});
 window.addEventListener('resize',resize);
 /* Redraw at the new pixel size whenever the map box changes size, so the canvas is never stretched. */
-if(window.ResizeObserver)new ResizeObserver(function(){resize();}).observe(wrap);
+if(window.ResizeObserver)new ResizeObserver(function(){resize();if(needsFit)fit();}).observe(wrap);
 if(ents.some(function(e){return e.type==='city';})&&!ents.some(function(e){return e.type==='city'&&e.num>0;})){renumber();save();}
 ensureNums();resize();fit();panel();
 
@@ -819,7 +825,7 @@ ensureNums();resize();fit();panel();
    On opening, the account copy wins. An account with no layout yet receives this browser's layout, so
    nothing made before account storage existed is lost. Saves are grouped 1.2 s after the last change. */
 var cloud={ready:false,timer:null,msg:'',store:null};
-try{cloud.store=window.parent!==window&&window.parent.FOXLayoutStore||null;}catch(e){cloud.store=null;}
+try{cloud.store=!actual&&window.parent!==window&&window.parent.FOXLayoutStore||null;}catch(e){cloud.store=null;}
 function cloudSave(){if(!cloud||!cloud.store||!cloud.ready)return;clearTimeout(cloud.timer);
   cloud.timer=setTimeout(function(){cloud.msg='saving…';panel();
     cloud.store.save({v:1,ents:ents,anchor:anchor,locks:locks,gen:genCounts,alliances:ALS}).then(function(){cloud.msg='saved to your account';panel();},
@@ -833,85 +839,40 @@ if(cloud.store){cloud.msg='loading from your account…';panel();
     else{cloud.ready=true;cloudSave();}},
     function(e){cloud.msg='account copy unavailable, using this browser\'s copy';panel();});}
 
-/* ---------- in-game positions ----------
-   window.FOXGameData (app.js) reads public.wos_players, which the wos-sync Edge Function fills from
-   whiteoutstats.com: FOX and NGT members with their city's X:Y. "Place FOX + NGT cities from game" puts each
-   member's city there: the city with that player id (e.cid) or, failing that, that name moves; a missing one
-   is added. Locked cities, other alliances and every other element stay as they are. */
-var game={store:null};
-try{game.store=window.parent!==window&&window.parent.FOXGameData||null;}catch(e){game.store=null;}
-function ago(t){var m=Math.round((Date.now()-Date.parse(t))/60000);return !(m>=0)?'recently':m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';}
-function setGameBusy(on){window.__gameBusy=on;[].forEach.call(document.querySelectorAll('#gameBtns button'),function(b){b.disabled=on;});}
-/* What the site last read from the game, per alliance tag. */
-function gameStatus(){var msg=$('gameMsg');
-  if(!game.store){msg.textContent='Open the planner on the FOX site, signed in, to use in-game positions.';return;}
-  game.store.players().then(function(rows){
-    if(rows===undefined){msg.textContent='Sign in on the site to use in-game positions.';return;}
-    var per={},last='';(rows||[]).forEach(function(r){if(!r.alliance)return;per[r.alliance]=(per[r.alliance]||0)+1;if(r.pos_at&&r.pos_at>last)last=r.pos_at;});
-    var tags=Object.keys(per);
-    msg.textContent=tags.length?'Last read from the game: '+tags.map(function(t){return t+' '+per[t];}).join(', ')+' members'+(last?' ('+ago(last)+')':'')+'. Sync an alliance to read it again now.':'Nothing read from the game yet: press Sync on an alliance.';},
-    function(e){msg.textContent='In-game positions unavailable: '+(e&&e.message||'error');});}
-/* Names compared loosely (decorated in-game names vs names typed by hand): compatibility letters folded, accents
-   and symbols dropped, case ignored. Placeholder names (City 12, FOX 001) never match loosely. */
-/* Look-alike letters of decorated names (ΔĐŘɨΔŇ → adrian): Greek, Cyrillic, stroked letters, small capitals. */
-var FOLD=(function(){var o={};'Δa δd Λa λa Αa αa Βb βb Εe εe Σe σo ςs Ηh ηn Ιi ιi Κk κk Μm μu Νn νv Οo οo Ρp ρp Τt τt Υy υu Χx χx Ωo ωw Πn πn Θo θo Φo φo Γr γy Ζz ζz Аa аa Вb вb Еe еe Кk кk Мm мm Нh нh Оo оo Рp рp Сc сc Тt тt Уy уy Хx хx Ьb ьb Яr яr Иn иn Дd дd Лl лl Цu цu Гr гr Шw шw Щw щw Пn пn Фo фo Эe эe Đd đd Ɨi ɨi Łl łl Øo øo Ħh ħh Ŧt ŧt Ƀb ƀb Ɍr ɍr Ƶz ƶz ßb Ææe æae Œoe œoe ıi ȷj Ɇe ɇe Ɏy ɏy Ðd ðd Þp þp Ɛe ɛe Ɔo ɔo ɑa ɡg ᴀa ʙb ᴄc ᴅd ᴇe ꜰf ғf ɢg ʜh ɪi ᴊj ᴋk ʟl ᴍm ɴn ᴏo ᴘp ʀr ꜱs ᴛt ᴜu ᴠv ᴡw ʏy ᴢz @a $s €e ¥y £l ¢c'.split(' ').forEach(function(t){o[t.charAt(0)]=t.slice(1);});return o;})();
-/* Members who changed their in-game name (old folded name → new one), see fortress-rewards.js. */
-var RENAMED={talie:'glittermenace',skymnky:'hercutease'};
-function nameKey(v){var k=String(v||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x00-\x7f]/g,function(c){return FOLD[c]||'';}).replace(/[@$]/g,function(c){return FOLD[c];}).toLowerCase().replace(/[^a-z0-9]/g,'');return RENAMED[k]||k;}
-function placeholderName(v){return !String(v||'').trim()||/^(city|fox|ngt)\s*\d*(\s*#\d+)?$/i.test(String(v).trim());}
-/* Sync one alliance: the site's wos-sync function reads its roster and positions from whiteoutstats.com now
-   (admins and R4 editors only; it spends the API quota), a batch per call, until no position is older than
-   20 minutes. Everyone else places the cities from the last data read. */
-function gameSync(alId){if(window.__gameBusy||!game.store)return;var a=alById(alId),tag=a.tag,msg=$('gameMsg'),calls=0,note='',t0=Date.now();
-  setGameBusy(true);msg.textContent='Asking whiteoutstats.com for '+tag+'…';
-  var done=function(){game.store.players().then(function(rows){
-      if(rows===undefined){msg.textContent='Sign in on the site to use in-game positions.';setGameBusy(false);return;}
-      var mine=(rows||[]).filter(function(r){return r.alliance===tag;});
-      if(!mine.length){msg.textContent=note+'No '+tag+' members found in the game data.';setGameBusy(false);return;}
-      placeFromGame(mine,alId,tag,note);setGameBusy(false);},
-    function(e){msg.textContent='In-game positions unavailable: '+(e&&e.message||'error');setGameBusy(false);});};
-  if(!game.store.refresh){done();return;}
-  var step=function(){calls++;
-    game.store.refresh(tag,calls===1).then(function(res){var d=res&&res.data||{},st=res&&res.status;
-      if(st===401||st===403){note='Only admins and R4 editors can ask the game for fresh data; this uses the last data read. ';done();return;}
-      if(st===404||d.error==='not_found'){msg.textContent='whiteoutstats.com has no alliance tagged '+tag+' in state 3685. The tag must match the game exactly (capitals count).';setGameBusy(false);return;}
-      if(!d.ok){note='Fresh data could not be read ('+(d.error||st)+'); this uses the last data read. ';done();return;}
-      if(d.remaining>0&&calls<15&&Date.now()-t0<6*60000){
-        msg.textContent=tag+': '+d.members+' members, '+Math.max(0,d.members-d.remaining)+' positions up to date, '+d.remaining+' to go'+(d.limited?' (API limit reached, waiting 20 s)':'')+'…';
-        setTimeout(step,d.limited?20000:300);return;}
-      if(d.remaining>0)note=d.remaining+' positions could not be refreshed in time and use the last data read. ';
-      done();},
-      function(e){note='Fresh data could not be read ('+(e&&e.message||'error')+'); this uses the last data read. ';done();});};
-  step();}
-/* Puts each member of the synced alliance where the game says: the city with that player id or name (strong
-   match first, then loose) moves, a missing one is added; locked cities stay. */
-function placeFromGame(list,alId,tag,note){var rows=list.filter(function(r){return r.x!=null&&r.y!=null;});
-  if(!rows.length){$('gameMsg').textContent=(note||'')+'No '+tag+' member has a known position yet.';return;}
-  pushHistory();var used=new Set(),n={moved:0,added:0,same:0,locked:0,out:0},placed=[],cities=ents.filter(function(e){return e.type==='city';});
-  /* Strong matches (player id, name, folded name) for every member first, then loose ones (one folded name inside the other). */
-  var match=new Map(),free=function(e){return !used.has(e)&&!e.cid;};
-  rows.forEach(function(r){var nm=(r.nick_name||'').trim(),k=nameKey(nm);
-    var c=cities.filter(function(e){return !used.has(e)&&e.cid===r.chief_id;})[0]
-      ||cities.filter(function(e){return free(e)&&nm&&(e.name||'').trim().toLowerCase()===nm.toLowerCase();})[0]
-      ||(k.length>=3?cities.filter(function(e){return free(e)&&!placeholderName(e.name)&&nameKey(e.name)===k;})[0]:null);
-    if(c){used.add(c);match.set(r,c);}});
-  rows.forEach(function(r){if(match.has(r))return;var k=nameKey(r.nick_name);if(k.length<3)return;
-    var c=cities.filter(function(e){var ek=nameKey(e.name);return free(e)&&!placeholderName(e.name)&&ek.length>=3&&(ek.indexOf(k)>=0||k.indexOf(ek)>=0);})[0];
-    if(c){used.add(c);match.set(r,c);}});
-  rows.forEach(function(r){var nm=(r.nick_name||'').trim(),gx=anchor.y-r.y-1,gy=anchor.x-r.x-1,c=match.get(r);
-    if(c&&isLocked(c)){n.locked++;return;}
-    if(!inMap({x:gx,y:gy,w:2})){n.out++;return;}
-    if(c){if(c.x===gx&&c.y===gy)n.same++;else n.moved++;c.x=gx;c.y=gy;}
-    else{c={type:'city',x:gx,y:gy,w:2};ents.push(c);used.add(c);n.added++;}
-    c.al=alId;c.cid=r.chief_id;if(nm)c.name=nm;placed.push(c);});
-  var clash=placed.filter(function(c){return overlaps(c,c);}).length,times=rows.map(function(r){return r.pos_at;}).filter(Boolean).sort();
-  selected=null;multi=[];refresh();
-  $('gameMsg').textContent=(note||'')+(placed.length?tag+': '+placed.length+' cities placed ('+n.moved+' moved, '+n.added+' added, '+n.same+' already there)'+(times.length?', positions read '+ago(times[0])+(ago(times[0])!==ago(times[times.length-1])?' to '+ago(times[times.length-1]):''):'')+'.':'No '+tag+' city placed.')
-    +(n.locked?' '+n.locked+' locked cit'+(n.locked>1?'ies were':'y was')+' left where '+(n.locked>1?'they are':'it is')+'.':'')+(n.out?' '+n.out+' outside the map were skipped.':'')
-    +(clash?' '+clash+' stand on another element (a planned flag, trap or city): check them.':'')+' Undo brings the previous layout back.';}
-$('gameBtns').addEventListener('click',function(ev){var b=ev.target.closest('[data-gsync]');if(b)gameSync(b.dataset.gsync);});
-renderGameButtons();
-gameStatus();
+/* A snapshot has its own frame, separate from the editable account plan.
+   The game labels the last tile of each footprint and swaps axes. */
+if(actual){
+  $('hint').textContent='Drag to pan. Scroll or pinch to zoom.';
+  $('copyCode').closest('section').querySelector('h2').textContent='Export';
+  $('shareMsg').textContent='';
+  document.querySelector('h1').textContent='FOX Companion';
+  var revision=null;
+  window.showFoxMap=function(data){
+    if(!data||!Number.isSafeInteger(data.revision)||!Array.isArray(data.cities)||!Array.isArray(data.flags))return false;
+    if(revision!==null&&data.revision<=revision)return true;
+    var seen=new Set(),next=[];
+    function add(type,p){
+      var w=SIZE[type];
+      if(!p||![p.x,p.y].every(function(n){return Number.isInteger(n)&&n>=0&&n+w<=1201;}))return false;
+      var e={type:type,w:w,al:'fox',x:data.hq.y-p.y-w+1,y:data.hq.x-p.x-w+1};
+      if(type==='city'){
+        if(typeof p.name!=='string'||!p.name.trim())return false;
+        e.name=p.name.trim();
+      }
+      for(var x=e.x;x<e.x+w;x++)for(var y=e.y;y<e.y+w;y++){
+        var tile=x+','+y;
+        if(seen.has(tile))return false;
+        seen.add(tile);
+      }
+      next.push(e);return true;
+    }
+    if(!add('hq',data.hq)||!data.cities.every(function(p){return add('city',p);})||
+       !data.flags.every(function(p){return add('flag',p);}))return false;
+    anchor={x:data.hq.x,y:data.hq.y};ents=next;selected=null;revision=data.revision;
+    $('hint').textContent='Drag to pan. Scroll or pinch to zoom.';
+    ensureNums();panel();fit();return true;
+  };
+}
 })();
 </script>
 </body>
