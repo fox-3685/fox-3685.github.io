@@ -28,7 +28,7 @@ def check(browser, apk, width, role):
         page.click('[data-category="resources"]')
         page.locator('[data-page="companion"]').click()
         link = page.locator("#get-companion")
-        assert page.get_by_text("Android 8+ · 0.19 Alpha · 3.2 MB").is_visible()
+        assert page.get_by_text("Android 8+ · 0.20 Alpha · 3.2 MB").is_visible()
         assert page.locator("#companion-download").evaluate(
             "e => e.getBoundingClientRect().right <= innerWidth"
         )

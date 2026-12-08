@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-08-fox-companion-020',date:'2026-12-08',title:'FOX Companion 0.20 for Android',points:["The scanner now looks for shards and widgets for all 19 heroes, including Renee’s widget. Check the counts before saving.","If the scanner misses an item, open Match other tiles, choose the item in your Backpack and enter your total. Tick each manual change before saving."]},
   {id:'2026-12-08-fox-companion-019',date:'2026-12-08',title:'FOX Companion 0.19 for Android',points:['When FOX stock changes during a scan, the app refreshes the current Have values and reopens the review.','Use Keep me signed in to reopen the app without entering your password again.']},
   {id:'2026-12-08-fox-companion',date:'2026-12-08',title:'FOX Companion for Android',points:['Download FOX Companion from Resources or the sign-in page. Sign in to the app with your FOX account to review and sync your Backpack.']},
  {id:"2026-12-07-fc8-packs",date:"2026-12-07",title:"FC8 Gen 6 packs",points:["Open Other items in Pack contents to see rewards without a column."]},
