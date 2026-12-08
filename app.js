@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-08-event-guides',date:'2026-12-08',title:'Expanded Event Guide',points:['Search by event, item or tactic in Resources. Each guide includes practical decisions and links to its sources.','Use the shortcuts for common events or jump to the generation timeline.']},
   {id:'2026-12-08-fox-companion-020',date:'2026-12-08',title:'FOX Companion 0.20 for Android',points:["The scanner now looks for shards and widgets for all 19 heroes, including Renee’s widget. Check the counts before saving.","If the scanner misses an item, open Match other tiles, choose the item in your Backpack and enter your total. Tick each manual change before saving."]},
   {id:'2026-12-08-fox-companion-019',date:'2026-12-08',title:'FOX Companion 0.19 for Android',points:['When FOX stock changes during a scan, the app refreshes the current Have values and reopens the review.','Use Keep me signed in to reopen the app without entering your password again.']},
   {id:'2026-12-08-fox-companion',date:'2026-12-08',title:'FOX Companion for Android',points:['Download FOX Companion from Resources or the sign-in page. Sign in to the app with your FOX account to review and sync your Backpack.']},
@@ -1973,7 +1974,7 @@ function mountLayout(){var p=$('p-layout');if(!p||p.querySelector('iframe'))retu
   var f=p.querySelector('iframe');f.onload=function(){var d=f.contentDocument,app=d&&d.querySelector('.app');if(!app)return;
     var size=function(){f.style.height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';};
     size();if(window.ResizeObserver)new ResizeObserver(size).observe(app);window.addEventListener('resize',size);};}
-function mountEventGuide(){var p=$('p-events');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="events.html?v=20261203-hardening" title="Whiteout Survival event guide"></iframe>';}
+function mountEventGuide(){var p=$('p-events');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="events.html?v=20261208-guides" title="Whiteout Survival event guide"></iframe>';}
 function mountSvsPrepGuide(){
   var panel=$('p-svs-prep');
   if(!panel||panel.querySelector('iframe'))return;

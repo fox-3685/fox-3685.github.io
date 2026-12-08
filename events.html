@@ -2,153 +2,331 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-PLz0st9LaqacPwd0qVpZ0iuMQnzoP6wQ9IWZRH+IcLQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-WRF9N2mv5qbq4G3+tcjqPqib+2Dr1FnIUldPdCwV6GA='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>FOX Event Guide · Whiteout Survival</title>
 <style>
   :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#eaf4ff;background:#071724;--panel:#0d2536;--panel2:#102e42;--line:#24475c;--muted:#a6c0d0;--ice:#5bd5ff;--gold:#ffca72;--orange:#ff895b}
   *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}a{color:#78ddff}a:hover{text-decoration:none}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:3px}[hidden]{display:none!important}
-  .shell{max-width:1180px;margin:auto;padding:22px clamp(16px,3vw,34px) 56px}.eyebrow{color:var(--ice);text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:800}.mast{position:relative;overflow:hidden;border:1px solid #285477;border-radius:20px;padding:clamp(22px,5vw,48px);background:radial-gradient(circle at 85% 12%,#286685 0,transparent 34%),linear-gradient(120deg,#122c46,#091927 75%)}.mast:after{content:"✦";position:absolute;right:7%;top:8%;font-size:7rem;color:#ffffff0a;pointer-events:none}h1{font-size:clamp(32px,5vw,56px);line-height:1.05;letter-spacing:-.045em;margin:10px 0 14px;max-width:750px}h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 8px}h3{font-size:17px;margin:0}.lead{max-width:780px;color:#c5dceb;font-size:clamp(15px,1.8vw,18px);line-height:1.55;margin:0}.mast-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}.pill,.chip,.smalltag{border:1px solid #38617b;border-radius:999px;padding:6px 10px;color:#c7e4f5;background:#15354a;font-size:12px;font-weight:700}.pill.gold{border-color:#86633a;color:#ffe0ac;background:#43321f}.section{margin-top:42px}.section-intro{max-width:850px;color:var(--muted);line-height:1.5;margin:0 0 18px}.callout{padding:15px 18px;border-left:3px solid var(--ice);border-radius:0 10px 10px 0;background:#102e42;color:#d5ebf8;line-height:1.5}.callout strong{color:white}.category-grid,.timeline{display:grid;gap:12px}.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.category-card,.gen-card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.category-card h3{margin-bottom:7px}.category-card p,.gen-card p{margin:0;color:var(--muted);line-height:1.5;font-size:13px}.category-card .example{display:block;margin-top:10px;color:#d7effc;font-size:12px}.timeline{grid-template-columns:repeat(3,minmax(0,1fr))}.gen-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.gen-head span{color:var(--gold);font-size:12px;font-weight:800;white-space:nowrap}.heroes{font-weight:700;color:#eaf4ff!important;margin-bottom:9px!important}.gen-card ul{margin:10px 0 0;padding-left:18px;color:#bdd5e3;font-size:13px;line-height:1.5}.gen-card li+li{margin-top:5px}.gen-card a{font-size:12px}.tools{position:sticky;top:0;z-index:5;background:#071724ee;backdrop-filter:blur(10px);padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(190px,1fr) auto auto;align-items:center;gap:10px}.tools input,.tools select{width:100%;min-height:40px;background:#0c2638;border:1px solid #3b6178;border-radius:8px;color:white;padding:9px 12px}.tools input::placeholder{color:#a5bdca}.filters{display:flex;flex-wrap:wrap;gap:6px}.filters button{border:1px solid #33576e;border-radius:8px;background:#102b3d;color:#d2e7f4;padding:9px 11px;min-height:40px;font-size:12px;font-weight:800}.filters button[aria-pressed=true]{background:var(--ice);color:#042130;border-color:var(--ice)}.count{color:var(--muted);font-size:12px;white-space:nowrap}.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.event{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;overflow:hidden}.event:hover{border-color:#3d748e}.event summary{list-style:none;padding:17px;cursor:pointer}.event summary::-webkit-details-marker{display:none}.event summary:after{content:"+";float:right;color:var(--ice);font-size:20px;margin-top:-29px}.event[open] summary:after{content:"−"}.event-name{font-size:17px;font-weight:800;margin:0 25px 8px 0}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.smalltag{font-size:10px;padding:3px 7px;background:#153449}.smalltag.special{background:#3a2854;border-color:#70528e;color:#dec9ff}.smalltag.seasonal{background:#1c4b52;border-color:#49898d;color:#c7fbef}.smalltag.deals{background:#493625;border-color:#8b6842;color:#ffe1b4}.summary{font-size:13px;color:#c1d8e7;line-height:1.48;margin:0}.event-more{border-top:1px solid var(--line);padding:14px 17px 17px;font-size:13px;line-height:1.5;color:#bdd5e3}.event-more p{margin:0 0 10px}.event-more strong{color:white}.event-more .stage{color:var(--gold)}.event-more a{font-weight:700}.empty{color:var(--muted);padding:22px;border:1px dashed var(--line);border-radius:12px}.sources{font-size:13px;color:var(--muted);line-height:1.55}.sources a{word-break:break-word}.footer{border-top:1px solid var(--line);padding-top:22px;margin-top:42px;color:var(--muted);font-size:12px;line-height:1.5}
-  @media(max-width:900px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{grid-template-columns:1fr}.count{display:none}}
+  .shell{max-width:1180px;margin:auto;padding:22px clamp(16px,3vw,34px) 56px}.eyebrow{color:var(--ice);text-transform:uppercase;letter-spacing:.18em;font-size:11px;font-weight:800}.mast{position:relative;overflow:hidden;border:1px solid #285477;border-radius:20px;padding:clamp(22px,5vw,48px);background:radial-gradient(circle at 85% 12%,#286685 0,transparent 34%),linear-gradient(120deg,#122c46,#091927 75%)}.mast:after{content:"✦";position:absolute;right:7%;top:8%;font-size:7rem;color:#ffffff0a;pointer-events:none}h1{font-size:clamp(32px,5vw,56px);line-height:1.05;letter-spacing:-.045em;margin:10px 0 14px;max-width:750px}h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:0 0 8px}h3{font-size:17px;margin:0}.lead{max-width:780px;color:#c5dceb;font-size:clamp(15px,1.8vw,18px);line-height:1.55;margin:0}.mast-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}.pill,.chip,.smalltag{border:1px solid #38617b;border-radius:999px;padding:6px 10px;color:#c7e4f5;background:#15354a;font-size:12px;font-weight:700}.pill.gold{border-color:#86633a;color:#ffe0ac;background:#43321f}.section{margin-top:42px}.section-intro{max-width:850px;color:var(--muted);line-height:1.5;margin:0 0 18px}.callout{padding:15px 18px;border-left:3px solid var(--ice);border-radius:0 10px 10px 0;background:#102e42;color:#d5ebf8;line-height:1.5}.callout strong{color:white}.category-grid,.timeline{display:grid;gap:12px}.category-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.category-card,.gen-card{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:17px;min-width:0}.category-card h3{margin-bottom:7px}.category-card p,.gen-card p{margin:0;color:var(--muted);line-height:1.5;font-size:13px}.category-card .example{display:block;margin-top:10px;color:#d7effc;font-size:12px}.timeline{grid-template-columns:repeat(3,minmax(0,1fr))}.gen-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}.gen-head span{color:var(--gold);font-size:12px;font-weight:800;white-space:nowrap}.heroes{font-weight:700;color:#eaf4ff!important;margin-bottom:9px!important}.gen-card ul{margin:10px 0 0;padding-left:18px;color:#bdd5e3;font-size:13px;line-height:1.5}.gen-card li+li{margin-top:5px}.gen-card a{font-size:12px}.tools{position:sticky;top:0;z-index:5;background:#071724ee;backdrop-filter:blur(10px);padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(190px,1fr) auto auto;align-items:center;gap:10px}.tools input,.tools select{width:100%;min-height:40px;background:#0c2638;border:1px solid #3b6178;border-radius:8px;color:white;padding:9px 12px}.tools input::placeholder{color:#a5bdca}.filters{display:flex;flex-wrap:wrap;gap:6px}.filters button{border:1px solid #33576e;border-radius:8px;background:#102b3d;color:#d2e7f4;padding:9px 11px;min-height:40px;font-size:12px;font-weight:800}.filters button[aria-pressed=true]{background:var(--ice);color:#042130;border-color:var(--ice)}.count{color:var(--muted);font-size:12px;white-space:nowrap}.event-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}.event{background:var(--panel);border:1px solid var(--line);border-radius:13px;min-width:0;overflow:hidden}.event:hover{border-color:#3d748e}.event summary{list-style:none;padding:17px;cursor:pointer}.event summary::-webkit-details-marker{display:none}.event-name{font-size:17px;font-weight:800;margin:0 25px 8px 0}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.smalltag{font-size:10px;padding:3px 7px;background:#153449}.smalltag.special{background:#3a2854;border-color:#70528e;color:#dec9ff}.smalltag.seasonal{background:#1c4b52;border-color:#49898d;color:#c7fbef}.smalltag.deals{background:#493625;border-color:#8b6842;color:#ffe1b4}.summary{font-size:13px;color:#c1d8e7;line-height:1.48;margin:0}.event-more{border-top:1px solid var(--line);padding:14px 17px 17px;font-size:13px;line-height:1.5;color:#bdd5e3}.event-more p{margin:0 0 10px}.event-more strong{color:white}.event-more .stage{color:var(--gold)}.event-more a{font-weight:700}.empty{color:var(--muted);padding:22px;border:1px dashed var(--line);border-radius:12px}.sources{font-size:13px;color:var(--muted);line-height:1.55}.sources a{word-break:break-word}.footer{border-top:1px solid var(--line);padding-top:22px;margin-top:42px;color:var(--muted);font-size:12px;line-height:1.5}
+  @media(max-width:900px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.timeline{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{grid-template-columns:1fr}}
   @media(max-width:600px){.shell{padding-top:12px}.category-grid,.timeline,.event-grid{grid-template-columns:1fr}.mast{border-radius:14px}.tools{position:static}.filters button{flex:1}.section{margin-top:32px}}
   .event-grid{grid-template-columns:minmax(0,1fr);max-width:950px}.event summary{padding:20px 22px}.event-more{padding:20px 22px 24px}.guide-intro{font-size:14px;color:#e5f4fd;line-height:1.55;margin:0 0 18px}.guide-section{padding-top:16px;border-top:1px solid var(--line);margin-top:16px}.guide-section h4{color:var(--ice);font-size:12px;text-transform:uppercase;letter-spacing:.12em;margin:0 0 9px}.guide-section ul{padding-left:20px;margin:0;display:grid;gap:8px}.guide-section li{line-height:1.55}.squad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.squad{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:12px}.squad h5{font-size:13px;color:#fff;margin:0 0 5px}.squad .ratio{color:var(--gold);font-weight:800;font-size:13px;margin:0 0 7px}.squad p{margin:0;color:#c4dce9;line-height:1.5}.guide-sources{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px}.guide-sources a{font-weight:700}.event[open]{border-color:#4c839e}@media(max-width:760px){.squad-grid{grid-template-columns:1fr}}
+  .mast{padding:clamp(20px,3vw,32px)}
+  .mast h1{font-size:clamp(30px,4vw,44px);margin:8px 0}
+  .mast-meta{margin-top:14px}
+  .finder{margin-top:24px}
+  .shortcuts,.results{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px}
+  .shortcuts a,.back,.guide-sources a{padding:8px 0;font-size:14px;text-underline-offset:4px}
+  .results{min-height:40px}
+  .results button{background:transparent;color:var(--ice);border:0;text-decoration:underline;padding:8px}
+  .event-grid{max-width:none;margin-top:4px}
+  .event{scroll-margin-top:100px;overflow-wrap:anywhere}
+  .event summary{position:relative;padding:16px 46px 16px 18px}
+  .event summary::after{content:'+';line-height:1.3;position:absolute;right:18px;top:14px;font-size:22px;color:var(--ice)}
+  .event[open] summary::after{content:'−'}
+  .event summary:focus-visible{outline-offset:-4px}
+  .event-more{font-size:15px;line-height:1.55;max-width:920px}
+  .event-more .guide-intro{font-size:16px;margin:0}
+  .guide-sources{display:grid;justify-items:start;gap:0;margin:0}
+  .back{display:inline-block;margin-top:14px}
+  .tools>*{min-width:0}
+  [hidden]{display:none!important}
+
+  @media(max-width:600px){.event-more{padding:16px}.filters button{min-height:42px}.shortcuts{gap:0 15px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+
+  .direct{display:block;margin-top:20px;font-size:14px}
+  .wheel{background:#102e42;padding:18px;border:1px solid #38617b;border-radius:10px}
+  .wheel-fields{display:flex;gap:14px;flex-wrap:wrap}
+  .wheel label{display:grid;gap:5px;flex:1 1 160px}
+  .wheel input,.wheel select{width:100%;min-width:0;padding:10px;color:inherit;background:#071724;border:1px solid #57829d;border-radius:6px}
+  .wheel output{display:block;margin-top:14px;font-weight:700;color:var(--gold)}
+
+  .related{display:flex;gap:12px 20px;flex-wrap:wrap;margin-top:20px;font-weight:700}
+  .related a{padding:6px 0}
+  .tools{grid-template-columns:minmax(220px,1fr) auto minmax(160px,auto)}
+  @media(max-width:1120px){.tools{grid-template-columns:1fr;position:static}.event{scroll-margin-top:8px}}
+
 </style>
 </head>
 <body>
 <main class="shell">
-  <header class="mast">
-    <div class="eyebrow">FOX field guide · Whiteout Survival</div>
-    <h1>Events, from a new state through Gen 6</h1>
-    <p class="lead">Practical playbooks for every event in this guide: what to prepare, what to do, tactics to try, and mistakes to avoid. Hero generations are milestones, not a fixed event calendar.</p>
-    <div class="mast-meta"><span class="pill" id="guide-total">Event guides</span><span class="pill">Gen 1–6</span><span class="pill gold">Updated November 2026</span></div>
-  </header>
 
+  <header class="mast">
+    <div class="eyebrow">Whiteout Survival · FOX</div>
+    <h1>Event Guide</h1>
+    <p class="lead">Plan what to save, when to spend it and who to coordinate with. Check your in-game rules for the current schedule, limits and rewards.</p>
+    <div class="mast-meta"><span class="pill" id="guide-total">Event guides</span><span class="pill">Gen 1–6 · FC8</span><span class="pill gold">Reviewed December 2026</span></div>
+  </header>
+  <section class="section finder" aria-labelledby="catalog-title">
+    <h2 id="catalog-title" tabindex="-1">Find an event</h2>
+    <nav class="shortcuts" aria-label="Jump to a guide">
+      <a href="#bear-hunt">Bear Hunt</a><a href="#crazy-joe">Crazy Joe</a><a href="#state-of-power-svs">SvS</a><a href="#foundry-battle">Foundry</a><a href="#lucky-wheel">Lucky Wheel</a><a href="#timeline-title">Generation timeline ↓</a><a href="#category-title">Categories ↓</a>
+    </nav>
+    <div class="tools" role="search">
+      <input id="search" type="search" placeholder="Search events, items or tactics" aria-label="Search events">
+      <div class="filters" role="group" aria-label="Event category">
+        <button type="button" data-category="all" aria-pressed="true">All</button><button type="button" data-category="recurring" aria-pressed="false">Recurring</button><button type="button" data-category="seasonal" aria-pressed="false">Seasonal</button><button type="button" data-category="special" aria-pressed="false">Special</button><button type="button" data-category="deals" aria-pressed="false">Deals</button>
+      </div>
+      <select id="focus" aria-label="Activity type"><option value="all">All activity types</option><option value="alliance">Alliance</option><option value="solo">Solo</option><option value="hero">Heroes &amp; growth</option></select>
+    </div>
+
+    <div class="results"><p id="result-count" class="count" aria-live="polite"></p><button id="reset" type="button" hidden>Clear filters</button></div>
+    <p id="empty" class="empty" hidden>No matching events. Try fewer words or clear the filters.</p>
+    <div id="event-list" class="event-grid"></div>
+  </section>
   <section class="section" aria-labelledby="category-title">
-    <div class="eyebrow">01 · Classification</div><h2 id="category-title">Your event categories, checked</h2>
-    <p class="section-intro">These labels organize the guide; they are not official in-game tabs. An event may have more than one label.</p>
+    <div class="eyebrow">Event categories</div><h2 id="category-title" tabindex="-1">How the filters work</h2>
+    <p class="section-intro">An event can appear under several filters. Deals can include free activities.</p>
     <div class="category-grid">
       <div class="category-card"><h3>Recurring events</h3><p>Alliance battles, progression contests, hero events, and repeatable mini-games. Some are solo even when FOX coordinates them.</p><span class="example">Examples: Foundry Battle · Snowbusters · Icefire Warhymn League</span></div>
-      <div class="category-card"><h3>Seasonal</h3><p>Tied to a named holiday or season. Activities and rewards can change on each return.</p><span class="example">Confirmed here: Halloween Party</span></div>
+      <div class="category-card"><h3>Seasonal</h3><p>Tied to a named holiday or season. Activities and rewards can change on each return.</p><span class="example">Examples include Halloween Party and Romance Season.</span></div>
       <div class="category-card"><h3>Special / limited</h3><p>One-time events, collaborations and limited releases without a confirmed annual schedule.</p><span class="example">Spectral Ice Shack · Twin Star Adventure · Wander Theater</span></div>
       <div class="category-card"><h3>Deals</h3><p>Optional purchases alongside an event. Mia's Fortune and Frosty Fortune also have free participation, so they appear under recurring events too.</p><span class="example">Mia's Fortune · Frosty Fortune</span></div>
     </div>
   </section>
 
   <section class="section" aria-labelledby="timeline-title">
-    <div class="eyebrow">02 · State progression</div><h2 id="timeline-title">What changes by hero generation</h2>
-    <p class="section-intro">The day counts are community estimates, not guaranteed unlock dates. Check the event calendar and the rules in your state.</p>
+    <div class="eyebrow">State progression</div><h2 id="timeline-title" tabindex="-1">What changes by hero generation</h2>
+    <p class="section-intro">The day counts are community estimates. Unlock dates can vary. Check the event calendar and the rules in your state.</p>
     <div class="timeline">
       <div class="gen-card"><div class="gen-head"><h3>Gen 1</h3><span>about day 0</span></div><p class="heroes">Natalia · Jeronimo · Molly · Zinman</p><p>Early alliance territory and first hero cycle.</p><ul><li>Fortress battles arrive early; strongholds follow as the state develops.</li><li>Hall of Chiefs and Lucky Wheel are early hero routes. Wheel: Zinman.</li></ul></div>
       <div class="gen-card"><div class="gen-head"><h3>Gen 2</h3><span>about day 40</span></div><p class="heroes">Flint · Philly · Alonso</p><p>Castle, pets, Fire Crystals, then first cross-state competition.</p><ul><li>Sunfire Castle around day 53; pets around day 54; Fire Crystal Age around day 60.</li><li>SvS / King of Icefield eligibility around day 80, subject to cycle. Wheel: Flint.</li></ul></div>
       <div class="gen-card"><div class="gen-head"><h3>Gen 3</h3><span>about day 120</span></div><p class="heroes">Logan · Mia · Greg</p><p>More advanced progression and event rewards.</p><ul><li>Fortress reward pools can gain Fire Crystal and pet items.</li><li>Wild Brawl becomes possible in eligible states. Wheel: Mia.</li></ul></div>
       <div class="gen-card"><div class="gen-head"><h3>Gen 4</h3><span>about day 195</span></div><p class="heroes">Ahmose · Reina · Lynn</p><p>Hero event transition.</p><ul><li>Hero's Mission replaces Gina's Revenge around this stage.</li><li>War Academy is estimated around day 220. Wheel: Lynn.</li></ul></div>
       <div class="gen-card"><div class="gen-head"><h3>Gen 5</h3><span>about day 270</span></div><p class="heroes">Hector · Norah · Gwen</p><p>New hero rewards and deeper Fire Crystal progression.</p><ul><li>Hero's Mission shard target changes with state progress.</li><li>Wheel: Hector. Save gems before its rotation.</li></ul></div>
-      <div class="gen-card"><div class="gen-head"><h3>Gen 6</h3><span>about day 360</span></div><p class="heroes">Wu Ming · Renee · Wayne</p><p>Current-event rules still control availability.</p><ul><li>Wheel: Renee; hero reward pools advance again.</li><li>Newer modes such as Winter Siege may roll out separately and are not guaranteed by Gen 6.</li></ul></div>
+      <div class="gen-card"><div class="gen-head"><h3>Gen 6</h3><span>about day 360</span></div><p class="heroes">Wu Ming · Renee · Wayne</p><p>Check the portrait and reward tier in your state before spending.</p><ul><li>Look for Renee on <a href="#lucky-wheel">Lucky Wheel</a>, Wu Ming in <a href="#hall-of-heroes">Hall of Heroes</a> and Ahmose in <a href="#heros-mission">Hero’s Mission</a>.</li><li>Check Wayne’s ranking tiers in <a href="#state-of-power-svs">SvS</a> and <a href="#king-of-icefield">King of Icefield</a>.</li><li>Newer modes such as Winter Siege may roll out separately and are not guaranteed by Gen 6.</li></ul></div>
     </div>
-    <p class="sources">Generation dates and progression: <a href="https://www.whiteoutsurvival.wiki/server-timeline-server-age/" target="_blank" rel="noopener noreferrer">community server timeline</a>. Wheel heroes: <a href="https://www.whiteoutsurvival.wiki/events/lucky-wheel/" target="_blank" rel="noopener noreferrer">Lucky Wheel guide</a>.</p>
+    <p class="sources">See the <a href="https://whiteoutsurvival.wiki/article/en/server-timeline-server-age" target="_blank" rel="noopener noreferrer">community server timeline</a>. For wheel heroes, see the <a href="https://whiteoutsurvival.wiki/event/lucky-wheel" target="_blank" rel="noopener noreferrer">Lucky Wheel guide</a>.</p>
   </section>
 
-  <section class="section" aria-labelledby="catalog-title">
-    <div class="eyebrow">03 · Event finder</div><h2 id="catalog-title">Find an event</h2>
-    <p class="section-intro">Search by event or tactic. Open a card for a full playbook. Formation ratios are examples to test against your own heroes and battle reports.</p>
-    <div class="tools" role="search">
-      <input id="search" type="search" placeholder="Search events or preparation…" aria-label="Search events">
-      <div class="filters" role="group" aria-label="Event category">
-        <button type="button" data-category="all" aria-pressed="true">All</button><button type="button" data-category="recurring" aria-pressed="false">Recurring</button><button type="button" data-category="seasonal" aria-pressed="false">Seasonal</button><button type="button" data-category="special" aria-pressed="false">Special</button><button type="button" data-category="deals" aria-pressed="false">Deals</button>
-      </div>
-      <select id="focus" aria-label="Activity type"><option value="all">All activity types</option><option value="alliance">Alliance</option><option value="solo">Solo</option><option value="hero">Heroes &amp; growth</option></select>
-    </div>
-    <p id="result-count" class="count" aria-live="polite"></p>
-    <div id="event-list" class="event-grid"></div>
-    <p id="empty" class="empty" hidden>No event matches these filters. Try another name or category.</p>
-  </section>
 
-  <footer class="footer">This is a FOX planning guide, not the in-game calendar. Event rules, rewards, eligibility and start times change with state age and game updates. Read the current event screen before committing resources. Sources are linked on each card; most detailed guides are community-maintained.</footer>
+  <footer class="footer">FOX uses publisher rules and community guides. Some historical editions have only one documented account. Formations and spending choices are suggestions. When editions differ, follow your event screen. <a href="#catalog-title">Back to event search</a></footer>
 </main>
-<script src="event-details.js?v=20261103-playbooks-links"></script>
+<script src="event-details.js?v=20261208-guides"></script>
 <script>
-const wiki='https://www.whiteoutsurvival.wiki/events/';
-const events=[
-  {name:'Alliance Championship',cat:['recurring'],focus:'alliance',summary:'Alliance formations compete across three lanes.',prep:'Set your defensive lineup before registration closes; officers should balance the lanes.',stage:'Recurring; check your alliance schedule.',source:wiki+'alliance-championship/'},
-  {name:'Alliance Mobilization',cat:['recurring'],focus:'alliance',summary:'Members complete missions that add to the alliance score.',prep:'Pick tasks you can finish. Coordinate refreshes and save suitable training or upgrade items for high-value tasks.',stage:'Missions vary with state progression.',source:wiki+'alliance-mobilization/'},
-  {name:'Alliance Showdown',cat:['recurring'],focus:'alliance',summary:'A cross-state alliance mission contest in eligible states.',prep:'Agree on daily targets and pair tasks with upgrades already planned. It can replace a Mobilization slot.',stage:'Eligible states only; check the current calendar.',source:wiki+'alliance-showdown/'},
-  {name:'Armament Competition',cat:['recurring'],focus:'hero',summary:'Progression contest around gear, Fire Crystals and related upgrades.',prep:'Check each day’s scoring list before using materials or speedups; requirements change with state age.',stage:'Availability and scoring vary by state.',source:wiki+'armament-competition/'},
-  {name:'Bear Hunt',cat:['recurring'],focus:'alliance',summary:'Alliance rallies against the Hunting Trap bear.',prep:'Be online for FOX’s trap time, use the agreed rally leaders and troop setup, and send all available marches.',stage:'Personal damage tiers can change after updates.',source:wiki+'bear-hunt/'},
-  {name:'Brother In Arms',cat:['recurring'],focus:'solo',summary:'Kill-event scoring during a PvP window.',prep:'Shield if you are not fighting. Coordinate targets with FOX and check hospital capacity before attacking.',stage:'Battle rules and protected zones are shown in-game.',source:wiki+'brothers-in-arms/'},
-  {name:'Canyon Clash',cat:['recurring'],focus:'alliance',summary:'Three-way alliance battlefield with routes, fortresses and a central objective.',prep:'Confirm your legion and assigned route. Follow R4/R5 calls and manage fuel for redeployment.',stage:'Eligible alliance and state required.',source:wiki+'canyon-clash/'},
-  {name:'Crazy Joe',cat:['recurring'],focus:'alliance',summary:'Defend alliance cities and the HQ against attacking waves.',prep:'Arrange reinforcements with FOX, keep your city in position, and read the current wave rules.',stage:'Difficulty and rewards can change.',source:wiki+'crazy-joe/'},
-  {name:'Daybreak Expedition',cat:['special'],focus:'solo',summary:'Early one-time mission event with daily point rewards.',prep:'Complete daily missions during its window; the optional pass is not required for basic participation.',stage:'One-time event, unlocked from Furnace level 7.',source:wiki+'daybreak-expedition/'},
-  {name:'Dreamscape Memory',cat:['recurring'],focus:'solo',summary:'Hidden-object mini-game with recurring rounds.',prep:'Use the event’s own timer and goals; no Gen 6 unlock threshold is verified.',stage:'Availability varies by state and event cycle.',source:wiki+'dreamscape-memory/'},
-  {name:'Expedition Arena',cat:['recurring'],focus:'solo',summary:'Arena battles based on Expedition stats, alternating with Exploration Arena.',prep:'Set a defense formation and use the free challenges before each ranking reset.',stage:'Launched in eligible states near Fire Crystal level 3 progression in November 2026.',source:'https://www.whiteoutsurvival.wiki/sneak-peek/101898521en/'},
-  {name:'Fishing Tournament',cat:['recurring'],focus:'solo',summary:'Timed fishing mini-game with milestones and seasonal collections.',prep:'Check the active fish collection and daily attempts before spending optional event items.',stage:'Theme and rewards rotate.',source:wiki+'fishing-tournament/'},
-  {name:'Fortress Battles',cat:['recurring'],focus:'alliance',summary:'Alliances contest 12 fortresses and 4 strongholds for control and rewards.',prep:'Follow FOX registration and battle calls. R4/R5 allocate rewards; available reward types change with state age and the fort held.',stage:'Early-state battles; reward pools evolve around Gen 3.',source:'https://www.whiteoutsurvival.wiki/alliance-fort/fortress-battles/'},
-  {name:'Foundry Battle',cat:['recurring'],focus:'alliance',summary:'Legion battlefield: capture buildings, hold them and earn Arsenal Points.',prep:'Check your legion and substitute status. Follow the building plan, then heal and redeploy as directed.',stage:'Eligible alliances; confirm the current sign-up screen.',source:wiki+'foundry-battle/'},
-  {name:'Frostdragon Tyrant',cat:['recurring'],focus:'alliance',summary:'Cross-state alliance battle over a capital on a dedicated map.',prep:'Officers register the alliance; rally captains and garrisons coordinate control of key buildings.',stage:'Eligible states and alliance registration; verify current rules.',source:wiki+'frostdragon-tyrant/'},
-  {name:'Frostfire Mine',cat:['recurring'],focus:'solo',summary:'Individual Orichalcum battlefield with no real troop deaths.',prep:'Choose a time slot you can finish and focus on gathering and objectives rather than random fights.',stage:'Furnace level 16+ in the current guide.',source:wiki+'frostfire-mine/'},
-  {name:'Frosty Fortune / Treasure Hunt Drill',cat:['recurring','deals'],focus:'solo',summary:'Daily missions supply Gems of Enigma for chests and event-shop rewards.',prep:'Complete the free missions first. Check chest refresh costs and shop targets before buying optional packs.',stage:'Recurring event with optional purchases; not just a deal.',source:wiki+'frosty-fortune-skin-event/'},
-  {name:"Gina's Revenge",cat:['recurring'],focus:'hero',summary:'Early-state beast and rally event for Gina shards.',prep:'Use rallies with alliance members and complete the current event tasks before the rotation ends.',stage:"Early generations; replaced by Hero's Mission around Gen 4.",source:wiki+'ginas-revenge/'},
-  {name:'Hall of Chiefs',cat:['recurring'],focus:'hero',summary:'Young-state development competition with daily scoring stages.',prep:'Save speedups, shards and other scoring materials for the matching stage.',stage:'Primarily early states, before later King of Icefield rotations.',source:wiki+'hall-of-chief/'},
-  {name:'Hall of Heroes',cat:['recurring'],focus:'hero',summary:'Spend Marks of Valor on generation-specific hero shards and other items.',prep:'Check the active hero and shop before exchanging. Unused marks can persist, but old marks are no longer sold.',stage:'Hero selection changes with generation.',source:wiki+'hall-of-heroes/'},
-  {name:"Hero's Mission",cat:['recurring'],focus:'hero',summary:'Hunt beasts for event items, then rally Reapers for hero shards.',prep:'Coordinate rallies and check the current shard target before spending stamina.',stage:"Replaces Gina's Revenge around Gen 4; shard hero changes in later generations.",source:wiki+'heros-mission/'},
-  {name:'Icefire Warhymn League',cat:['recurring'],focus:'solo',summary:'Solo tournament using three formations; actual troops are not lost.',prep:'Register, set all three formations, and follow the qualifier and elimination schedule.',stage:'Furnace level 30+; official help says it arrives about two weeks after Gen 4 heroes.',source:wiki+'icefire-warhymn-league/'},
-  {name:'King of Icefield',cat:['recurring'],focus:'hero',summary:'Multi-day development event with daily themes, milestones and rankings.',prep:'Hold speedups and upgrade materials for the correct scoring day; decide your milestone goal before spending.',stage:'SvS-era states, subject to event cycle.',source:wiki+'king-of-icefield/'},
-  {name:'Lucky Wheel',cat:['recurring'],focus:'hero',summary:'Gem spins for a hero whose identity changes each generation.',prep:'Check the featured hero and spin milestones before using gems. Gen 1–6 wheel heroes: Zinman, Flint, Mia, Lynn, Hector, Renee.',stage:'Wheel hero changes with state generation.',source:wiki+'lucky-wheel/'},
-  {name:"Mercenary Prestige",cat:['recurring'],focus:'alliance',summary:'Challenge mercenaries through missions and alliance rallies.',prep:'Coordinate rally windows so members can claim their personal and shared progress.',stage:'Check the current challenge tiers in-game.',source:wiki+'mercenary-prestige/'},
-  {name:"Mia's Fortune",cat:['recurring','deals'],focus:'solo',summary:'Choose a wish prize and reveal orbs using Fortune Tokens.',prep:'Collect daily free tokens first; inspect the prize pool and increasing reveal cost before purchasing tokens.',stage:'Recurring event with optional purchases; not a Mia-shard event.',source:wiki+'mia-fortune/'},
-  {name:'Officer Project',cat:['recurring'],focus:'hero',summary:'Progression milestones for officer, charm, gear and related materials.',prep:'Save the listed materials for its scoring window and check which tasks your state has unlocked.',stage:'Tasks can vary with state progression.',source:wiki+'officer-project/'},
-  {name:'Snowbusters',cat:['recurring'],focus:'solo',summary:'Clear snow, rescue survivors and progress through mini-game areas.',prep:'Use opened fuel before the event ends; unopened supply chests and unused Rocket V2 can carry over.',stage:'Recurring theme rotation; no fixed hero-generation gate verified.',source:wiki+'snowbusters/'},
-  {name:'State of Power (SvS)',cat:['recurring'],focus:'alliance',summary:'Cross-state preparation contest followed by castle battle and recovery.',prep:'Match upgrades and training to each preparation day. For battle, coordinate shields, teleports, rally leaders and healing.',stage:'Eligible around state day 80; actual start follows the event cycle.',source:wiki+'svs-state-of-power/'},
-  {name:'Sunfire Castle',cat:['recurring'],focus:'alliance',summary:'Alliances contest the castle and turrets for state leadership.',prep:'Confirm rally leaders, garrison rotations, healing and where FOX will reinforce.',stage:'First unlock estimated around state day 53.',source:wiki+'sunfire-castle/'},
-  {name:'The Labyrinth',cat:['recurring'],focus:'solo',summary:'Rotating challenge zones using provided troops and your progression stats.',prep:'Check which zone is open, adjust heroes and research, and claim the available weekly rewards.',stage:'Furnace level 19+; some zones also need later systems such as pets.',source:wiki+'the-labyrinth/'},
-  {name:'Treasure Hunter',cat:['recurring'],focus:'solo',summary:'Use pickaxes to search chamber floors for an ultimate treasure.',prep:'Complete daily pickaxe missions and compare remaining searches with the guaranteed reward threshold before buying more.',stage:'Rewards vary with state age; purchases are optional.',source:wiki+'treasure-hunter/'},
-  {name:'Tundra Adventure',cat:['recurring'],focus:'solo',summary:'Dice move you around a reward board.',prep:'Claim mission dice first and check whether unused dice carry over or convert at event end.',stage:'Rules and board rewards rotate; optional packs exist.',source:wiki+'tundra-adventure/'},
-  {name:'Tundra Arms League',cat:['recurring'],focus:'alliance',summary:'Alliance legion tournament built around Foundry-style battles.',prep:'Officers set rosters and substitutes; members should confirm availability for every assigned round.',stage:'Eligible alliances and states only.',source:wiki+'tundra-arms-league/'},
-  {name:'Tundra Trade Route',cat:['recurring'],focus:'solo',summary:'Send trade carts and raid rivals for route rewards.',prep:'Use free refreshes and escort choices carefully; it can overlap Alliance Showdown tasks.',stage:'Can run alongside Alliance Showdown or separately.',source:wiki+'tundra-trade-route/'},
-  {name:'Vision of Dawn',cat:['recurring'],focus:'hero',summary:'Short mission event with daily Hope targets and reward chests.',prep:'Complete daily tasks before reset; later states can receive different mission types.',stage:'The recruitment-key task is estimated around Gen 3; check the current version.',source:wiki+'vision-of-dawn/'},
-  {name:'Wild Brawl',cat:['recurring'],focus:'solo',summary:'Ten-player free-for-all battlefield.',prep:'Choose a playable time slot and read the current scoring objectives before entering.',stage:'Furnace level 25+; not before eligible Gen 3 states.',source:wiki+'wild-brawl/'},
-  {name:'Winter Siege',cat:['recurring'],focus:'alliance',summary:'New alliance stronghold assault and defense mode.',prep:'Follow FOX’s battle assignments and the current event rules; its rollout is separate from hero generations.',stage:'Gen 6 availability is not confirmed. The rollout began in older states.',source:'https://www.centurygames.com/whiteout-survival-wos-update/'},
-  {name:'Halloween Party',cat:['seasonal'],focus:'solo',summary:'Holiday event with several limited activities and themed rewards.',prep:'Read the active year’s announcement and claim rewards before its deadline; sub-events may change each year.',stage:'2026 run: 27 October–2 November UTC; future editions may differ.',source:'https://www.whiteoutsurvival.wiki/sneak-peek/102514638en/'},
-  {name:'Spectral Ice Shack',cat:['special'],focus:'solo',summary:'Limited ice-shack mini-game with Vivid Jam.',prep:'Check the active rules and remaining Jam on the event screen before a round ends.',stage:'No annual or seasonal return has been verified.',source:'https://www.whiteoutsurvival.wiki/sneak-peek/101898521en/'},
-  {name:'Twin Star Adventure',cat:['special'],focus:'solo',summary:'Limited Whiteout Survival × Kingshot collaboration board game.',prep:'Treat collaboration currencies and shops as time-limited; check the live event for claim deadlines.',stage:'Limited 2026 collaboration, not a confirmed recurring event.',source:'https://www.whiteoutsurvival-community.com/event-calendar.html'},
-  {name:'Wander Theater',cat:['special','recurring'],focus:'solo',summary:'Risk-and-reward theater climb with a dedicated event shop.',prep:'Decide when to bank rewards and compare the current shop before spending event currency.',stage:'Special event that has returned, but no fixed schedule is confirmed.',source:'https://www.whiteoutsurvival-community.com/tools/wiki/events/wander-theater-wsco.html'}
-];
-events.sort((a,b)=>a.name.localeCompare(b.name,'en',{sensitivity:'base'}));
-document.getElementById('guide-total').textContent=events.length+' event guides';
-const list=document.getElementById('event-list'),search=document.getElementById('search'),focus=document.getElementById('focus'),count=document.getElementById('result-count'),empty=document.getElementById('empty');let category='all';
-function node(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n;}
-function addList(parent,title,items){if(!items||!items.length)return;const section=node('section','guide-section'),heading=node('h4',null,title),ul=node('ul');for(const item of items){ul.append(node('li',null,item))}section.append(heading,ul);parent.append(section)}
-function draw(){
-  const q=search.value.trim().toLocaleLowerCase();
-  const shown=events.filter(e=>{
-    const guide=window.FOX_EVENT_DETAILS[e.name]||{};
-    const searchable=[e.name,e.summary,e.prep,e.stage,guide.goal,...(guide.before||[]),...(guide.play||[]),...(guide.plan||[]),...(guide.avoid||[])].join(' ').toLocaleLowerCase();
-    return (category==='all'||e.cat.includes(category))&&(focus.value==='all'||e.focus===focus.value)&&(!q||searchable.includes(q));
-  });
-  list.replaceChildren();
-  for(const e of shown){
-    const guide=window.FOX_EVENT_DETAILS[e.name]||{};
-    const card=node('details','event'),head=node('summary'),name=node('div','event-name',e.name),tags=node('div','tags');
-    head.append(name);
-    for(const c of e.cat)tags.append(node('span','smalltag '+c,c[0].toUpperCase()+c.slice(1)));
-    tags.append(node('span','smalltag',e.focus==='hero'?'Heroes & growth':e.focus==='alliance'?'Alliance':'Solo'));
-    head.append(tags,node('p','summary',e.summary));
-    const more=node('div','event-more');
-    if(guide.goal)more.append(node('p','guide-intro',guide.goal));
-    addList(more,'Before it starts',guide.before);
-    addList(more,'During the event',guide.play);
-    addList(more,'Practical plan',guide.plan);
-    if(guide.squads&&guide.squads.length){const section=node('section','guide-section'),heading=node('h4',null,'Three formations to test'),grid=node('div','squad-grid');section.append(heading);for(const squad of guide.squads){const box=node('div','squad');box.append(node('h5',null,squad.name),node('p','ratio',squad.ratio),node('p',null,squad.use));grid.append(box)}section.append(grid);more.append(section)}
-    addList(more,'Avoid',guide.avoid);
-    const stage=node('p','stage'),links=node('div','guide-sources'),source=node('a',null,'Event rules and rewards ↗');
-    stage.append(node('strong',null,'Availability: '),document.createTextNode(e.stage));
-    source.href=e.source;source.target='_blank';source.rel='noopener noreferrer';links.append(source);
-    if(guide.extra){const extra=node('a',null,'Formation analysis ↗');extra.href=guide.extra;extra.target='_blank';extra.rel='noopener noreferrer';links.append(extra)}
-    more.append(stage,links);card.append(head,more);list.append(card);
+function wheelBudget(){
+  const box = node('section','guide-section wheel');
+  box.append(node('h4',null,'Lucky Wheel gem calculator'),
+    node('p',null,'Use your free spins and saved chips first. Enter the spin count shown on your chest progress bar. This estimate assumes 1,500 gems for one spin and 13,500 for ten. Check those prices in your event.'));
+  const fields = node('div','wheel-fields');
+  const current = node('input'), target = node('select');
+  current.type = 'number';
+  current.min = '0';
+  current.step = '1';
+  current.value = '0';
+  current.inputMode = 'numeric';
+  current.id = 'wheel-current';
+  target.id = 'wheel-target';
+  for(const n of [5,15,35,70,120]) target.add(new Option(n+' spins',String(n)));
+  target.value = '70';
+  for(const [name,input] of [['Completed spins',current],['Target chest',target]]){
+    const label = node('label',null,name);
+    label.htmlFor = input.id;
+    label.append(input);
+    fields.append(label);
   }
-  count.textContent=shown.length+' of '+events.length+' events';empty.hidden=shown.length!==0;
+  const result = node('output');
+  result.htmlFor.value = 'wheel-current wheel-target';
+  function calculate(){
+    const done = current.valueAsNumber;
+    if(!Number.isSafeInteger(done) || done<0){
+      result.textContent = 'Enter a whole number of completed spins, starting at zero.';
+      return;
+    }
+    const left = Number(target.value)-done;
+    if(left<=0){
+      result.textContent = 'You have reached this chest. Check that you claimed it before spending more gems.';
+      return;
+    }
+    const tens = Math.floor(left/10), singles = left%10;
+    const purchases = [];
+    if(tens) purchases.push(tens+' × 10 spins');
+    if(singles) purchases.push(singles+' single spin'+(singles===1?'':'s'));
+    result.textContent = (tens*13500+singles*1500).toLocaleString('en')+' gems for '+left+' more spin'+
+      (left===1?'':'s')+' ('+purchases.join(' and ')+').'+
+      (singles===9?' A ten-spin bundle costs the same as nine singles.':'');
+  }
+  fields.addEventListener('input',calculate);
+  calculate();
+  box.append(fields,result);
+  return box;
 }
-search.addEventListener('input',draw);focus.addEventListener('change',draw);document.querySelector('.filters').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;category=b.dataset.category;for(const x of document.querySelectorAll('[data-category]'))x.setAttribute('aria-pressed',String(x===b));draw()});draw();
+
+
+const events = Object.entries(window.FOX_EVENT_DETAILS)
+  .map(([name, guide]) => ({name, ...guide}))
+  .sort((a,b) => a.name.localeCompare(b.name, 'en', {sensitivity:'base'}));
+const byId = id => document.getElementById(id);
+const list = byId('event-list'), search = byId('search'), focusFilter = byId('focus');
+const filters = document.querySelector('.filters');
+const labels = {alliance:'Alliance', solo:'Solo', hero:'Heroes & growth'};
+const normalize = value => value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const slug = name => normalize(name).replaceAll(' ','-');
+const aliases = {
+  'Bear Hunt':'bear trap rallies joiners',
+  'Brother In Arms':'brothers in arms BIA kill event KE',
+  'State of Power (SvS)':'state versus state state vs state prep battle',
+  'King of Icefield':'KOI king of ice field',
+  'Hall of Chiefs':'HOC hall of chief',
+  'Alliance Mobilization':'mobilisation AM',
+  'Foundry Battle':'foundry war',
+  'Sunfire Castle':'castle battle',
+  'Frostfire Mine':'frost fire mine',
+  'Crazy Joe':'CJ headquarters reinforcements',
+  'The Labyrinth':'maze',
+  'Tundra Trading Station':'trade vouchers exchange',
+  'State Transfer':'migration transfer passes',
+  'Lucky Wheel':'wheel of fortune spins gem calculator'
+};
+let category = 'all';
+function node(tag, cls, text){
+  const el = document.createElement(tag);
+  if(cls) el.className = cls;
+  if(text) el.textContent = text;
+  return el;
+}
+function addList(parent, title, items){
+  if(!items?.length) return;
+  const section = node('section','guide-section'), ul = node('ul');
+  for(const item of items) ul.append(node('li',null,item));
+  section.append(node('h4',null,title),ul);
+  parent.append(section);
+}
+const related = {
+  'State of Power (SvS)':['Sunfire Castle','Lucky Wheel','King of Icefield'],
+  'Sunfire Castle':['State of Power (SvS)','Fortress Battles'],
+  'Lucky Wheel':['Hall of Heroes','State of Power (SvS)','Tundra Trading Station'],
+  'Tundra Trading Station':['Hall of Heroes','Lucky Wheel'],
+  'Alliance Mobilization':['Alliance Showdown','Tundra Trade Route'],
+  'Alliance Showdown':['Alliance Mobilization','Tundra Trade Route'],
+  'Foundry Battle':['Tundra Arms League','Canyon Clash'],
+  'Tundra Arms League':['Foundry Battle'],
+  'Crazy Joe':['Bear Hunt','Alliance Championship'],
+  'Bear Hunt':['Crazy Joe','Alliance Championship'],
+  'Hall of Chiefs':['King of Icefield','Lucky Wheel'],
+  'King of Icefield':['Hall of Chiefs','State of Power (SvS)']
+};
+function guideLinks(parent,name){
+  const links = node('nav','related');
+  links.setAttribute('aria-label','Related guides for '+name);
+  if(name==='State of Power (SvS)'){
+    const prep = node('a',null,'FOX daily SvS plan ↗');
+    prep.href = 'svs-prep-preview.html';
+    prep.target = '_blank';
+    prep.rel = 'noopener noreferrer';
+    links.append(prep);
+  }
+  for(const other of related[name]||[]){
+    const link = node('a',null,other);
+    link.href = '#'+slug(other);
+    links.append(link);
+  }
+  if(links.childElementCount) parent.append(links);
+}
+function cardFor(e){
+  const card = node('details','event'), head = node('summary'), tags = node('div','tags');
+  card.id = slug(e.name);
+  for(const c of e.cat) tags.append(node('span','smalltag '+c,c[0].toUpperCase()+c.slice(1)));
+  tags.append(node('span','smalltag',labels[e.focus]));
+  head.append(node('div','event-name',e.name),tags,node('p','summary',e.summary));
+  const more = node('div','event-more');
+  more.append(node('p','guide-intro',e.goal),node('p','stage',e.stage));
+  addList(more,'Key decisions',e.tips);
+  if(e.name==='Lucky Wheel') more.append(wheelBudget());
+  addList(more,'Before the event',e.before);
+  addList(more,'During the event',e.play);
+  addList(more,'How to plan',e.plan);
+  if(e.squads?.length){
+    const section = node('section','guide-section'), grid = node('div','squad-grid');
+    section.append(node('h4',null,'Formations to test'),grid);
+    for(const squad of e.squads){
+      const box = node('div','squad');
+      box.append(node('h5',null,squad.name),node('p','ratio',squad.ratio),node('p',null,squad.use));
+      grid.append(box);
+    }
+    more.append(section);
+  }
+  addList(more,'Common mistakes',e.avoid);
+  guideLinks(more,e.name);
+  const refs = node('section','guide-section'), links = node('div','guide-sources');
+  refs.append(node('h4',null,'Sources and further reading'),links);
+  if(e.sources.length===1){
+    refs.insertBefore(node('p','sources','This guide relies on one reference. Confirm the rules in your event.'),links);
+  }
+  for(const [label,url] of e.sources){
+    const link = node('a',null,label+' ↗');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    links.append(link);
+  }
+  const direct = node('a','direct','Open this guide in a new tab ↗');
+  direct.href = 'events.html#'+card.id;
+  direct.target = '_blank';
+  direct.rel = 'noopener noreferrer';
+  const back = node('a','back','Back to event search');
+  back.href = '#catalog-title';
+  more.append(refs,direct,back);
+  card.append(head,more);
+  list.append(card);
+  return {e,card,words:normalize([e.summary, e.goal, e.stage, e.name, aliases[e.name],e.aliases,
+    ...Array.from(card.querySelectorAll('li,h5'),el=>el.textContent)].join(' '))};
+}
+const cards = events.map(cardFor);
+for(const button of filters.querySelectorAll('button')){
+  const key = button.dataset.category;
+  const total = key==='all' ? cards.length : events.filter(e=>e.cat.includes(key)).length;
+  button.textContent += ' ('+total+')';
+}
+byId('guide-total').textContent = cards.length+' event guides';
+function filter(){
+  const terms = normalize(search.value).split(' ').filter(Boolean);
+  let count = 0;
+  for(const {e,card,words} of cards){
+    card.hidden = (category!=='all' && !e.cat.includes(category)) ||
+      (focusFilter.value!=='all' && e.focus!==focusFilter.value) ||
+      !terms.every(term=>words.includes(term));
+    if(!card.hidden) count++;
+  }
+  for(const b of filters.querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.category===category));
+  byId('result-count').textContent = count+' of '+cards.length+' events';
+  byId('empty').hidden = count!==0;
+  byId('reset').hidden = category==='all' && focusFilter.value==='all' && !search.value;
+}
+function reset(){
+  search.value = '';
+  focusFilter.value = category = 'all';
+  filter();
+}
+function openGuide(id){
+  const match = cards.find(({card})=>card.id===id);
+  if(!match) return;
+  reset();
+  match.card.open = true;
+  match.card.querySelector('summary').focus({preventScroll:true});
+  match.card.scrollIntoView({block:'start'});
+}
+byId('reset').addEventListener('click',()=>{reset();search.focus()});
+search.addEventListener('input',filter);
+focusFilter.addEventListener('change',filter);
+filters.addEventListener('click',event=>{
+  const button = event.target.closest('[data-category]');
+  if(button){category=button.dataset.category;filter()}
+});
+document.addEventListener('click',event=>{
+  const link = event.target.closest('a');
+  if(link && !link.target && link.hash===location.hash && cards.some(({card})=>'#'+card.id===link.hash)){
+    event.preventDefault();
+    openGuide(link.hash.slice(1));
+  }
+});
+window.addEventListener('hashchange',()=>openGuide(location.hash.slice(1)));
+filter();
+openGuide(location.hash.slice(1));
 </script>
 </body>
 </html>
