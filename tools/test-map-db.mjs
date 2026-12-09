@@ -16,9 +16,9 @@ try {
   await sql(`create role anon; create role authenticated; create schema auth;
     create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$select current_setting('test.uid',true)::uuid$$;
-    create table public.profiles(id uuid primary key, is_admin boolean);
+    create table public.profiles(id uuid primary key, is_admin boolean, r4_editor boolean default false);
     insert into auth.users values ('${owner}'),('${other}');
-    insert into public.profiles values ('${owner}',true),('${other}',false);`);
+    insert into public.profiles(id,is_admin) values ('${owner}',true),('${other}',false);`);
   await sql(`create schema cron;
     create table cron.job(jobid int,jobname text);
     insert into cron.job values (1,'wos-sync'),(2,'other');
@@ -147,6 +147,38 @@ try {
     assert.equal((await sync(replay)).revision,1);
     console.log('Recovered the full Android batch from the disposable database.');
   }
+  const beforeSharing=await read();
+  await sql('reset role');
+  await sql(readFileSync(new URL('../supabase/fox-map-sharing.sql',import.meta.url),'utf8'));
+  const allianceMap=()=>scalar('select public.fox_alliance_map()');
+  const saveShared=(revision,layout,patch={hq:beforeSharing.hq,cities:[],flags:[]})=>
+    scalar('select public.fox_alliance_map_save($1::jsonb,$2,$3::jsonb)',[JSON.stringify(patch),revision,JSON.stringify(layout)]);
+  const layout={fixtures:[{type:'building',x:1,y:1,tag:'FOX'}],cityDetails:[],alliances:[],
+    anchor:beforeSharing.hq,gen:{},locks:{},rebuild:true,rotation:45,coords:true};
+  await sql('set role anon');
+  await assert.rejects(allianceMap(),{code:'42501'});
+  await login(other);
+  assert.deepEqual(await allianceMap(),{snapshot:beforeSharing,canEdit:false,isOwner:false});
+  await assert.rejects(saveShared(beforeSharing.revision,layout),{code:'42501'});
+  await assert.rejects(sql("select fox_map.apply_changes('{}',null,null)"),{code:'42501'});
+  await assert.rejects(sync(batch),{code:'42501'});
+  await sql("reset role; update public.profiles set r4_editor=true where id='"+other+"'");
+  await login(other);
+  assert.equal((await allianceMap()).canEdit,true);
+  const receipt=await saveShared(beforeSharing.revision,layout);
+  assert.deepEqual((await allianceMap()).snapshot.layout,layout);
+  await assert.rejects(saveShared(beforeSharing.revision,layout),{code:'40001'});
+  await assert.rejects(saveShared(receipt.revision,{...layout,fixtures:[{type:'building',...beforeSharing.hq}]}),{code:'22023'});
+  await assert.rejects(saveShared(receipt.revision,{...layout,fixtures:[{type:'building',x:1199,y:3}]}),{code:'22023'});
+  await sql("reset role; update public.profiles set r4_editor=false where id='"+other+"'");
+  await login(other);
+  assert.equal((await allianceMap()).canEdit,false);
+  await assert.rejects(saveShared(receipt.revision,layout),{code:'42501'});
+  await login(owner);
+  await sync({hq:beforeSharing.hq,cities:[],flags:[{x:10,y:10}]});
+  assert.deepEqual((await read()).layout,layout);
+  assert.equal((await allianceMap()).isOwner,true);
+  console.log('Shared reads, R4 rights, revoked access, revision checks and Companion compatibility passed.');
   await sql('reset role; update public.profiles set is_admin=false');
   await login(owner);
   assert.equal(await read(),null);

@@ -87,7 +87,14 @@ Q.prototype.then=function(res,rej){
 var user={id:'u1', email:'adrian@example.test', user_metadata:{name:'Adrian'}};
 window.supabase={createClient:function(){ return {
   from:function(t){ return new Q(t); },
-  rpc:function(name,args){ log.push(['rpc',name,args]); return Promise.resolve({data:null,error:null}); },
+  rpc:function(name,args){
+    log.push(['rpc',name,args]);
+    if(name==='fox_alliance_map')return Promise.resolve({data:{canEdit:true,isOwner:true,snapshot:{
+      revision:1,hq:{x:750,y:470},cities:[],flags:[],
+      layout:{fixtures:[{type:'building',x:745,y:470}]}
+    }}});
+    return Promise.resolve({data:null,error:null});
+  },
   auth:{
     getSession:function(){ return Promise.resolve({data:{session:window.__MOCK_NO_SESSION?null:{user:user}}}); },
     onAuthStateChange:function(){ return {data:{subscription:{unsubscribe:function(){}}}}; },

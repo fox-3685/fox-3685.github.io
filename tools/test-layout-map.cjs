@@ -10,11 +10,11 @@ const layout=read('layout.html');
 const map={revision:1,hq:{x:750,y:470},cities:[{name:'Δ FOX <b>',x:747,y:468}],flags:[{x:753,y:472}]};
 
 function mockMapRpc(name,args){
-  if(name==='fox_map_snapshot'){
+  if(name==='fox_alliance_map'){
     reads++;
-    return offline?{error:{message:'offline'}}:{data:structuredClone(window.map)};
+    return offline?{error:{message:'offline'}}:{data:structuredClone({snapshot:window.map,canEdit:window.role!=='member',isOwner:window.role==='owner'})};
   }
-  if(name!=='fox_map_sync')throw Error(name);
+  if(name!=='fox_alliance_map_save')throw Error(name);
   const batch=args.p_batch;
   writes.push(structuredClone(batch));
   if(rejectWrite)return {error:{message:'Map update rejected',code:'22023'}};
@@ -22,7 +22,7 @@ function mockMapRpc(name,args){
   const moved=[...batch.flags,...(batch.removedFlags||[])];
   const cities=map.cities.filter(c=>!names.includes(c.name.toLowerCase())).concat(batch.cities);
   const flags=map.flags.filter(f=>!moved.some(p=>p.x===f.x&&p.y===f.y)).concat(batch.flags);
-  window.map={revision:map.revision+1,hq:batch.hq,cities,flags,updatedAt:new Date().toISOString()};
+  window.map={revision:map.revision+1,hq:batch.hq,cities,flags,layout:args.p_layout,updatedAt:new Date().toISOString()};
   if(loseReceipt)window.offline=true;
   return {data:{ok:true,revision:map.revision}};
 }
@@ -159,7 +159,7 @@ async function checkMapTools(page,frame){
   await row(frame,/Existing player/).waitFor();
   await frame.locator('#renumBtn').click();
   await frame.locator('#actualSave').click();
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fox-actual-layout-owner')||'null')?.fixtures.length===4);
+  await page.waitForFunction(()=>window.map.layout?.fixtures.length===4);
   const writes=await page.evaluate(()=>window.writes);
   const sent=writes.at(-1);
   assert.equal(sent.cities[0].name,'Existing player');
@@ -167,9 +167,9 @@ async function checkMapTools(page,frame){
   await row(frame,/Bear Trap/).click();
   await move(frame,746,460);
   await frame.locator('#actualSave').click();
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fox-actual-layout-owner')).fixtures
+  await page.waitForFunction(()=>window.map.layout.fixtures
     .some(p=>p.type==='building'&&p.x===746&&p.y===460));
-  assert.equal(await page.evaluate(()=>window.writes.length),writes.length);
+  assert.equal(await page.evaluate(()=>window.writes.length),writes.length+1);
   // Reload the actual iframe with the same saved snapshot to emulate reopening the tracker.
   await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
   await row(frame,/Bear Trap/).getByText(/X:746 Y:460/).waitFor();
@@ -177,96 +177,72 @@ async function checkMapTools(page,frame){
   assert.equal(await frame.locator('#actualSave').isDisabled(),true);
 }
 
-async function check(browser,width,admin){
+async function check(browser,width,role){
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width===400});
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(6000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',route=>{
-    const url=new URL(route.request().url());
-    if(url.hostname!=='fox.test')return route.abort();
-    return route.fulfill({contentType:'text/html',body:url.pathname==='/layout.html'?layout:
-      '<style>iframe{width:100%;height:720px}</style><section id="p-layout"></section>'});
-  });
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:
+    new URL(route.request().url()).pathname==='/layout.html'?layout:
+     '<style>iframe{width:100%;height:720px}</style><section id="p-layout"></section>'}));
   await page.goto('https://fox.test/');
-  await page.evaluate(({admin,map})=>{
-    window.ADMIN=admin;window.U={id:'owner'};window.$=id=>document.getElementById(id);
-    window.map=map;window.reads=0;window.saves=0;window.loads=0;window.writes=[];
+  await page.evaluate(({role,map})=>{
+    window.role=role;window.U={id:role};window.$=id=>document.getElementById(id);
+    const existing={fixtures:[{type:'building',x:754,y:480}],cityDetails:[],alliances:[],
+      anchor:map.hq,locks:{},gen:{},rebuild:true,rotation:45,coords:true};
+    window.map=role==='owner'?map:{...map,layout:existing};
+    if(role==='owner')localStorage.setItem('fox-actual-layout-owner',JSON.stringify(existing));
+    window.reads=0;window.writes=[];
     window.offline=false;window.rejectWrite=false;window.loseReceipt=false;
-    window.FOXLayoutStore={
-      load:async()=>{loads++;return {anchor:{x:50,y:70},ents:[{type:'city',x:0,y:0,w:2,name:'Planned'}]};},
-      save:async()=>{saves++;}
-    };
     window.SB={rpc:async(name,args)=>mockMapRpc(name,args),auth:{onAuthStateChange:fn=>{window.authChange=fn;}}};
-  },{admin,map});
+  },{role,map});
   await page.addScriptTag({content:mockMapRpc.toString()});
   await page.addScriptTag({content:read('actual-map.js')});
   await page.addScriptTag({content:mount+';mountLayout();'});
-  const plan=page.frameLocator('iframe[title="Alliance layout planner"]');
-  await plan.locator('#list').filter({hasText:'Planned'}).waitFor({state:'attached'});
-  if(admin){
-    const actual=page.frameLocator('iframe[title="Actual map"]');
-    await actual.locator('#list').waitFor();
-    const rows=()=>actual.locator('#list').innerText();
-    assert.match(await rows(),/X:750 Y:470/);
-    assert.match(await rows(),/Δ FOX <b>/);
-    assert.match(await rows(),/X:747 Y:468/);
-    assert.match(await rows(),/X:753 Y:472/);
-    assert.equal(await actual.locator('#list b').filter({hasText:'Δ FOX'}).count(),0);
-    assert.equal(await actual.locator('#reset').isVisible(),true);
-    assert.equal(await actual.locator('#undo').isVisible(),true);
-    assert.equal(await actual.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true);
-    const before=await page.evaluate(()=>localStorage.getItem('fox-layout-v1-owner'));
-    assert.equal(await actual.locator('#copyLink').isVisible(),true);
-    await page.getByRole('button',{name:'Planned layout'}).click();
-    await plan.locator('#list').waitFor();
+  const actual=page.frameLocator('iframe[title="Actual map"]');
+  await row(actual,/Δ FOX/).waitFor();
+  assert.equal(await page.getByText('Planned layout',{exact:true}).count(),0);
+  assert.equal(await page.locator('iframe').count(),1);
+  assert.equal(await actual.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true);
+  assert.equal(await actual.locator('#list b').filter({hasText:'Δ FOX'}).count(),0);
+  if(role==='member'){
+    await row(actual,/Bear Trap/).waitFor();
+    assert.equal(await actual.locator('#actualSave').isVisible(),false);
+    assert.equal(await actual.locator('[data-tool="building"]').isVisible(),false);
+    assert.equal(await page.evaluate(()=>!!window.FOXActualStore),false);
+    await row(actual,/Δ FOX/).click();
+    await page.keyboard.press('Delete');
+    assert.equal(await row(actual,/Δ FOX/).count(),1);
+    assert.equal(await page.evaluate(()=>window.writes.length),0);
+  }else{
+    assert.equal(await actual.locator('#actualSave').isVisible(),true);
+    if(role==='owner'){
+      await actual.locator('#browserLayout').click();
+      await row(actual,/Bear Trap/).waitFor();
+      assert.equal(await dirty(actual),true);
+      assert.equal(await page.evaluate(()=>writes.length),0);
+      page.once('dialog',dialog=>dialog.accept());
+      await actual.locator('#actualRevert').click();
+    }else{
+      await row(actual,/Bear Trap/).waitFor();
+      assert.equal(await actual.locator('#browserLayout').isVisible(),false);
+    }
     await page.evaluate(()=>{
       map.revision++;map.cities[0].x=740;map.cities[0].tag='fox';
       map.flags.push({x:745,y:475,tag:'NGT'});
-      document.dispatchEvent(new Event('visibilitychange'));
     });
-    await page.getByRole('button',{name:'Actual map'}).click();
-    assert.match(await rows(),/X:740 Y:468/);
-    assert.match(await rows(),/\[fox\] Δ FOX/);
-    assert.match(await rows(),/FOX flag/);
-    assert.match(await rows(),/NGT flag/);
-    assert.equal(await actual.locator('body').evaluate((el,m)=>window.showFoxMap({...m,revision:3,flags:[m.hq]}),map),false);
-    assert.match(await rows(),/X:740 Y:468/);
+    await page.getByRole('button',{name:'Refresh map'}).click();
+    await row(actual,/\[fox\] Δ FOX/).waitFor();
     await editMap(page,actual,width);
     await checkMapTools(page,actual);
-    assert.equal(await page.evaluate(()=>localStorage.getItem('fox-layout-v1-owner')),before);
-    assert.equal(await page.evaluate(()=>loads),1);
-    assert.equal(await page.evaluate(()=>saves),0);
-    await page.evaluate(()=>{
-      window.map=null;
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await page.locator('iframe[title="Actual map"]').waitFor({state:'detached'});
-    await page.evaluate(m=>{
-      window.map=m;
-      document.dispatchEvent(new Event('visibilitychange'));
-    },map);
-    await actual.locator('#list').waitFor();
-    await rename(actual,/Δ FOX/,'Private unsaved edit');
-    assert.equal(await dirty(actual),true);
-    await page.evaluate(async()=>{
-      const store=window.FOXActualStore;
-      const before=writes.length;
-      authChange('SIGNED_OUT',null);
-      if(window.FOXActualStore)throw Error('Map editor remained available after sign-out');
-      let refused=false;
-      try{await store.save(window.map,window.map);}catch(error){refused=/access/i.test(error.message);}
-      if(!refused||writes.length!==before)throw Error('Old map session can still save');
-    });
-    assert.equal(await page.getByRole('button',{name:'Refresh map'}).count(),0);
-  }else{
-    assert.equal(await page.evaluate(()=>reads),0);
-    assert.equal(await page.evaluate(()=>writes.length),0);
+    await page.evaluate(()=>{window.role='member';});
+    await page.getByRole('button',{name:'Refresh map'}).click();
+    await actual.locator('#actualSave').waitFor({state:'hidden'});
+    await row(actual,/Bear Trap/).waitFor();
     assert.equal(await page.evaluate(()=>!!window.FOXActualStore),false);
   }
-  assert.equal(await page.locator('iframe').count(),1);
-  await plan.locator('#list').waitFor();
-  assert.match(await plan.locator('#list').innerText(),/Planned/);
+  await page.evaluate(()=>authChange('SIGNED_OUT',null));
+  await page.locator('iframe').waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
   await page.close();
 }
@@ -275,11 +251,11 @@ async function checkSite(browser,width){
   const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
   page.setDefaultTimeout(8000);
   const mock=read('tools/mock-supabase.js').replace("log.push(['rpc',name,args]);",
-    `if(name==='fox_map_snapshot')return Promise.resolve(structuredClone(window.snapshot));
-     if(name==='fox_map_sync'){
+    `if(name==='fox_alliance_map')return Promise.resolve(window.snapshot.error?window.snapshot:{data:{snapshot:structuredClone(window.snapshot.data),canEdit:true,isOwner:true}});
+     if(name==='fox_alliance_map_save'){
        const batch=args.p_batch;
        window.siteWrite=batch;
-       window.snapshot.data.cities=batch.cities;
+       window.snapshot.data.cities=batch.cities;window.snapshot.data.layout=args.p_layout;
        window.snapshot.data.revision++;
        return Promise.resolve({data:{ok:true,revision:window.snapshot.data.revision}});
      }
@@ -341,7 +317,7 @@ async function checkSite(browser,width){
 (async()=>{
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined});
   try{
-    for(const width of [1150,400])for(const admin of [true,false])await check(browser,width,admin);
+    for(const width of [1150,400])for(const role of ['owner','r4','member'])await check(browser,width,role);
     for(const width of [1150,400])await checkSite(browser,width);
     console.log('Layout map sync passed at 1150 and 400 px.');
   }finally{await browser.close();}

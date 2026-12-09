@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-37Z+/ehSGhfG4TogsI1mnw7LttvymN35PyJPgjl87D4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-biQRYEt6s7rb9FNa5xaPTG+6ZGjceUEkWpnepKjXpgQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Alliance layout planner (Alliance tab, every member). Self-contained page shown in an iframe by
      mountLayout() in app.js. Each member's layout is saved on their account (see "account storage" at
@@ -85,8 +85,8 @@ body:not(.editing) #actualActions{display:none}
 .actual .tools{touch-action:pan-x}
 .actual #selCard input,.actual #selCard select{min-width:0}
 .actual #actualActions button,.actual #selCard button{min-height:40px}
-.actual:not(.editing) .stats{grid-template-columns:repeat(2,1fr)}
-.actual:not(.editing) .stats>div:not(:first-child):not(:nth-child(3)){display:none}
+
+
 .alcnt{grid-column:2/-1;font-size:11px;color:var(--muted);margin:-1px 0 8px}
 .aladd{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:6px;margin-top:4px}
 .list{max-height:330px;overflow:auto;margin-top:8px;border-top:1px solid var(--line)}
@@ -128,6 +128,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
     <div id="actualActions" class="edit-only">
       <button type="button" class="btn main" id="actualSave" disabled>Save changes</button>
       <button type="button" class="btn" id="actualRevert" disabled>Revert</button>
+      <button type="button" class="btn" id="browserLayout" hidden>Load buildings from this browser</button>
       <span id="actualStatus" role="status" aria-live="polite"></span>
     </div>
     <span id="toolTip">Swipe the toolbar sideways for more tools. Select an object to edit it below the map.</span>
@@ -525,7 +526,7 @@ function alOptions(){return ALS.map(function(a){return '<option value="'+esc(a.i
 function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,hq:0,city:0};});
   ents.forEach(function(e){var id=e.type==='city'?cityAl(e):hasAl(e.type)?alOf(e):null;if(id&&cnt[id])cnt[id][e.type]++;});
   var sig=JSON.stringify([ALS,cnt]);if($('alList').dataset.sig===sig){if($('alPick').value!==curAl)$('alPick').value=curAl;return;}$('alList').dataset.sig=sig;
-  if(actual)$('alList').innerHTML=ALS.map(function(a){return '<span style="border-left:4px solid '+a.color+';padding:2px 8px">'+esc(a.tag)+'</span>';}).join('');
+  if(actual&&!editing)$('alList').innerHTML=ALS.map(function(a){return '<span style="border-left:4px solid '+a.color+';padding:2px 8px">'+esc(a.tag)+'</span>';}).join('');
   else $('alList').innerHTML=ALS.map(function(a){var c=cnt[a.id],used=c.flag+c.hq+c.city;
     return '<div class="alrow" data-id="'+esc(a.id)+'"><input type="color" class="alCol" value="'+esc(a.color)+'" aria-label="'+esc(a.tag)+' colour"><input type="text" class="alTag" maxlength="4" value="'+esc(a.tag)+'" aria-label="'+esc(a.tag)+' tag"><input type="text" class="alName" maxlength="30" value="'+esc(a.name||'')+'" placeholder="Alliance name" aria-label="'+esc(a.tag)+' name">'
       +'<button type="button" class="btn alDel" aria-label="Remove '+esc(a.tag)+'" title="'+(used||ALS.length<2?'Only an unused alliance can be removed':'Remove '+esc(a.tag))+'"'+(used||ALS.length<2?' disabled':'')+'>✕</button>'
@@ -931,7 +932,7 @@ function deleteActual(items){
   pushHistory();ents=ents.filter(function(e){return !remove.includes(e);});
   selected=null;multi=[];refresh();
 }
-function isReference(e){return editing&&e.reference===true;}
+function isReference(e){return e.reference===true;}
 function actualData(list,origin,alliances,settings){
   list=list||ents;origin=origin||anchor;alliances=alliances||ALS;
   var layout=Object.assign({fixtures:[],cityDetails:[],anchor:origin,alliances:alliances},
@@ -1010,7 +1011,7 @@ function updateEditor(message){
   $('actualStatus').classList.toggle('warn',!!waitingMap||dirty&&!savingMap);
   $('actualStatus').textContent=savingMap?'Saving changes…':waitingMap?
     'A newer map is available. Your edits are still here. Revert to load the latest map.':
-    message||(dirty?'Unsaved changes':'Buildings and layout settings are saved in this browser.');
+    message||(dirty?'Unsaved changes':'Changes are shared with FOX members.');
 }
 function readActual(data,strict){
   if(!data||!data.hq||!Number.isSafeInteger(data.revision)||!Array.isArray(data.cities)||!Array.isArray(data.flags))return null;
@@ -1075,6 +1076,7 @@ function applyActual(data,parsed){
   installActual(parsed);
   history=[];redo=[];
   baseContent=JSON.stringify(actualData());
+  if(editing)$('browserLayout').hidden=!!data.layout||!actualStore.readBrowserLayout||!actualStore.readBrowserLayout();
   refresh();
   if(editing&&ents.some(function(e){return overlaps(e,e);}))
     updateEditor('A manually placed object overlaps a synced position. Move or remove it before saving.');
@@ -1101,6 +1103,16 @@ if(actual){
   };
 }
 if(editing){
+  $('browserLayout').onclick=function(){
+    var layout=actualStore.readBrowserLayout();
+    if(!layout||!baseMap||hasEdits())return updateEditor('Save or revert your edits before loading browser buildings.');
+    var parsed=readActual(Object.assign({},baseMap,{layout:layout}));
+    if(!parsed)return updateEditor('The browser layout could not be read.');
+    pushHistory();installActual(parsed);refresh();
+    $('browserLayout').hidden=true;
+    updateEditor(ents.some(function(e){return overlaps(e,e);})?
+      'Move overlapping buildings before saving.':'Browser buildings loaded. Save changes to share them.');
+  };
   $('selName').removeAttribute('maxlength');
   $('alNewTag').removeAttribute('maxlength');
   $('alPick').setAttribute('aria-label','Alliance for new cities, flags and HQs');

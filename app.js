@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {"id": "2026-12-10-sharedmap", "date": "2026-12-10", "title": "One shared alliance map", "points": ["Every signed-in FOX member can view Actual map. The map owner and R4 editors can save changes for everyone, including Bear Traps and other buildings."]},
   {"id": "2026-12-09-maptools", "date": "2026-12-09", "title": "Full tools in Actual map", "points": ["The site owner can place Bear Traps and other buildings, generate a layout, and import or export a plan from Actual map. Manually placed buildings and layout settings are saved in the current browser."]},
   {"id": "2026-12-09-mapedit", "date": "2026-12-09", "title": "Edit the actual alliance map", "points": ["The site owner can correct names, alliance tags and positions in Actual map. These edits leave every member’s Planned layout unchanged."]},
   {"id": "2026-12-09-fox-companion-024", "date": "2026-12-09", "title": "FOX Companion 0.24 for Android", "points": ["The site owner can scan overlapping map views and send cities and flags to the Layout Planner in one update. Backpack sync is unchanged."]},
@@ -1951,23 +1952,55 @@ function syncCategories(page){if(!categoryPages||!$('category-nav'))return;page=
 function mountFoundry(){var p=$('p-foundry');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="foundry.html?v=20261203-hardening" title="Foundry Battle planner"></iframe>';}
 /* Canyon Clash planner: same idea as the Foundry planner, on the Lost Canyon map (canyon.html), R4s and admins only. */
 function mountCanyon(){var p=$('p-canyon');if(!p||p.querySelector('iframe'))return;p.innerHTML='<iframe class="foundry-frame" src="canyon.html?v=20261203-hardening" title="Canyon Clash planner"></iframe>';}
-/* Alliance layout planner: a self-contained page (layout.html) in an iframe, open to every member. Each member's
-   layout is saved on their account (table user_layouts, own row only) through FOXLayoutStore, so it follows them
-   on every device; the browser keeps a copy, keyed by the account id passed in the hash. load() resolves
-   undefined when signed out, null when the account has no layout yet. */
-window.FOXLayoutStore={
-  load:function(){if(!SB||!U)return Promise.resolve(undefined);
-    return SB.from('user_layouts').select('data').eq('user_id',U.id).maybeSingle().then(function(r){if(r.error)throw r.error;return r.data?r.data.data:null;});},
-  save:function(data){if(!SB||!U)return Promise.reject(new Error('signed out'));
-    return SB.from('user_layouts').upsert({user_id:U.id,data:data,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(function(r){if(r.error)throw r.error;});}};
 function mountLayout(){
   var panel=$('p-layout');
-  if(!panel||panel.querySelector('iframe'))return;
-  var url='layout.html?v=20261209-maptools',owner=U&&U.id;
-  function frame(src,title,ready){
+  if(!panel||!U||panel.dataset.mounted===U.id)return;
+  var owner=U.id,actual=null,latest=null,canEdit=false,isOwner=false;
+  var loading=false,saving=false,stopped=false,readId=0;
+  var url='layout.html?v=20261210-sharedmap&view=actual';
+  var layoutKey='fox-actual-layout-'+owner;
+  panel.dataset.mounted=owner;
+  var bar=document.createElement('div');
+  bar.style.marginBottom='10px';
+  bar.innerHTML='<button class="chip" type="button">Refresh map</button> <span role="status">Checking the server map…</span>';
+  panel.replaceChildren(bar);
+  var refresh=bar.querySelector('button'),status=bar.querySelector('span');
+  refresh.onclick=poll;
+  function active(){return !stopped&&U&&U.id===owner;}
+  function dirty(){
+    var editor=actual&&actual.contentWindow;
+    return !!(editor&&editor.hasFoxMapEdits&&editor.hasFoxMapEdits());
+  }
+  function beforeLeave(event){
+    if(!saving&&!dirty())return;
+    event.preventDefault();event.returnValue='';
+  }
+  function dropFrame(){
+    delete window.FOXActualStore;
+    if(actual)actual.remove();
+    actual=null;
+  }
+  function display(){
+    if(!actual||!latest||!actual.contentWindow.showFoxMap)return;
+    if(!actual.contentWindow.showFoxMap(latest)){
+      status.textContent='The server map could not be displayed.';
+    }
+  }
+  function show(){
+    if(!latest){status.textContent='No map has been saved on the server yet.';dropFrame();return;}
+    status.textContent='Cities '+latest.cities.length+' · Flags '+latest.flags.length+' · Revision '+latest.revision;
+    if(!latest.cities.length&&!latest.flags.length){
+      var hint=document.createElement('strong');
+      hint.style.display='block';
+      hint.textContent='Only HQ is on the server. Editors can add positions here or scan them in FOX Companion.';
+      status.appendChild(hint);
+    }
+    if(actual){display();return;}
+    if(canEdit)window.FOXActualStore={save:save,readBrowserLayout:readBrowserLayout};
     var f=document.createElement('iframe');
-    f.className='foundry-frame';f.title=title;
+    actual=f;f.className='foundry-frame';f.title='Actual map';
     f.onload=function(){
+      if(f!==actual)return;
       var app=f.contentDocument&&f.contentDocument.querySelector('.app');
       if(!app)return;
       var queued=false;
@@ -1988,180 +2021,98 @@ function mountLayout(){
         observer.observe(f);
         f.contentWindow.addEventListener('pagehide',function(){observer.disconnect();},{once:true});
       }
-      if(ready)ready(f);
+      display();
     };
-    f.src=src;panel.appendChild(f);return f;
+    f.src=url;panel.appendChild(f);
   }
-  var plan=frame(url+'#u='+encodeURIComponent(owner||''),'Alliance layout planner');
-  if(!ADMIN||!owner)return;
-  var bar=document.createElement('div'),actual=null,latest=null,loading=false,stopped=false;
-  bar.style.marginBottom='10px';
-  bar.innerHTML='<button class="chip" type="button" disabled>Actual map</button> <button class="chip" type="button">Planned layout</button> <button class="chip" type="button">Refresh map</button> <span role="status">Checking the server map…</span> <small hidden><span>Last checked</span> <time></time></small>';
-  panel.insertBefore(bar,plan);
-  var buttons=bar.querySelectorAll('button'),status=bar.querySelector('span');
-  function select(showActual){
-    plan.style.display=showActual?'none':'';
-    if(actual)actual.style.display=showActual?'':'none';
-    buttons[0].setAttribute('aria-pressed',String(showActual));
-    buttons[1].setAttribute('aria-pressed',String(!showActual));
-  }
-  var preferActual=true,saving=false,readId=0;
-  var layoutKey='fox-actual-layout-'+owner;
-  function withLayout(snapshot){
+  function readBrowserLayout(){
+    if(!active()||!isOwner)return null;
     try{
       var stored=JSON.parse(localStorage.getItem(layoutKey)||'null');
-      if(stored&&Array.isArray(stored.fixtures))return Object.assign({},snapshot,{layout:stored});
-    }catch(e){console.warn('Could not read Actual map settings.',e);}
-    return snapshot;
+      return stored&&Array.isArray(stored.fixtures)?stored:null;
+    }catch(e){console.warn('Could not read the browser layout.',e);return null;}
   }
-  function mapPositions(snapshot){
-    return {hq:snapshot.hq,cities:snapshot.cities,flags:snapshot.flags};
+  function setMap(data){
+    var editor=data&&data.canEdit===true;
+    if(editor!==canEdit)dropFrame();
+    canEdit=editor;
+    isOwner=!!(data&&data.isOwner);
+    latest=data&&data.snapshot;
+    show();
   }
-  function authorized(){return !stopped&&U&&U.id===owner&&ADMIN;}
-  function dirty(){
-    var editor=actual&&actual.contentWindow;
-    return !!(editor&&editor.hasFoxMapEdits&&editor.hasFoxMapEdits());
-  }
-  function beforeLeave(event){
-    if(!saving&&!dirty())return;
-    event.preventDefault();event.returnValue='';
-  }
-  window.addEventListener('beforeunload',beforeLeave);
-  select(false);
-  buttons[2].onclick=poll;
-  buttons[0].onclick=function(){preferActual=true;select(true);};
-  buttons[1].onclick=function(){preferActual=false;select(false);};
-  function clear(message){
-    select(false);bar.hidden=stopped;latest=null;
-    buttons[0].disabled=true;
-    status.textContent=message||'';
-    delete status.dataset.revision;
-    bar.querySelector('small').hidden=true;
-    if(actual)actual.remove();
-    actual=null;
-  }
-  function display(f){
-    if(f!==actual||!latest)return;
-    if(!f.contentWindow.showFoxMap||!f.contentWindow.showFoxMap(latest)){
-      clear('The server map could not be displayed.');return;
+  async function readMap(){
+    var r=await SB.rpc('fox_alliance_map');
+    if(!active())throw Error('Map access unavailable.');
+    if(r.error&&['42501','PGRST301','PGRST303'].includes(r.error.code)){
+      setMap(null);throw Error('Map access unavailable.');
     }
-    buttons[0].disabled=false;
-    select(preferActual);
-    showRevision();
-  }
-  function showRevision(){
-    var when=Date.parse(latest.updatedAt);
-    if(status.dataset.revision!==String(latest.revision)){
-      status.innerHTML='<span></span> · <span>Last map update</span> <time></time>';
-      status.querySelector('span').textContent='Cities '+latest.cities.length+' · Flags '+latest.flags.length+' · Revision '+latest.revision;
-      status.querySelector('time').textContent=Number.isFinite(when)?new Date(when).toLocaleString():'—';
-      if(!latest.cities.length&&!latest.flags.length){
-        var hint=document.createElement('strong');
-        hint.style.display='block';
-        hint.textContent='Only HQ is on the server. Add positions here or scan them in FOX Companion.';
-        status.appendChild(hint);
-      }
-      status.dataset.revision=String(latest.revision);
-    }
-    bar.querySelector('small').hidden=false;
-    bar.querySelector('small time').textContent=new Date().toLocaleTimeString();
-  }
-  function failedRead(){
-    var message='Could not check the server map. Try Refresh map.';
-    if(!dirty()){clear(message);return;}
-    status.textContent=message;
-    delete status.dataset.revision;
-  }
-  function denied(error){
-    return error&&['42501','PGRST301','PGRST303'].includes(error.code);
-  }
-  async function readForSave(){
-    if(!authorized()||!actual)throw Error('Map access unavailable.');
-    var r=await SB.rpc('fox_map_snapshot');
-    if(!authorized()||!actual)throw Error('Map access unavailable.');
-    if(denied(r.error)||(!r.error&&!r.data)){
-      clear('No map has been saved on the server yet.');
-      throw Error('Map access unavailable.');
-    }
-    if(r.error)throw Error('Could not check the saved map. Try again.');
+    if(r.error)throw Error('Could not check the server map. Try Refresh map.');
     return r.data;
   }
-  window.FOXActualStore={save:async function(base,edited){
-    if(saving||!authorized()||!actual)throw Error('Map access unavailable.');
+  async function save(base,edited){
+    if(saving||!active()||!canEdit||!actual)throw Error('Map editing is unavailable.');
     var changes=window.FOXMapChanges;
-    if(!changes)throw Error('Reload the tracker to enable map editing.');
-    var batch=changes.batch(mapPositions(base),edited);
-    saving=true;readId++;loading=false;buttons[2].disabled=true;
+    var batch=changes.batch({hq:base.hq,cities:base.cities,flags:base.flags},edited);
+    saving=true;readId++;loading=false;refresh.disabled=true;
     try{
-      var current=await readForSave();
-      var browserMap=withLayout(current);
-      if(JSON.stringify(browserMap.layout)!==JSON.stringify(base.layout)){
-        latest=browserMap;display(actual);
-        throw Error('Another tab saved layout changes. Review the latest map before saving.');
-      }
-      // A lost response can follow a successful save. A retry must not repeat the write.
-      if(!changes.same(current,mapPositions(edited))){
-        if(current.revision!==base.revision||!changes.same(current,mapPositions(base))){
-          latest=withLayout(current);display(actual);
-          throw Error('The server map changed. Review the newer map before saving.');
+      var state=await readMap();
+      if(!state||!state.canEdit){setMap(state);throw Error('Map editing is unavailable.');}
+      var current=state.snapshot;
+      if(!changes.same(current,edited)){
+        if(!current||current.revision!==base.revision){
+          setMap(state);throw Error('The map changed. Reload it before saving.');
         }
-        var result=await SB.rpc('fox_map_sync',{p_batch:batch});
-        if(!authorized()||!actual)throw Error('Map access unavailable.');
-        if(denied(result.error)){clear();throw Error('Map access unavailable.');}
+        var result=await SB.rpc('fox_alliance_map_save',{
+          p_batch:batch,p_revision:base.revision,p_layout:edited.layout
+        });
+        if(!active())throw Error('Map access unavailable.');
+        if(result.error&&['40001','42501'].includes(result.error.code)){
+          setMap(await readMap());
+          throw Error(result.error.message);
+        }
         if(result.error||!result.data||result.data.ok!==true){
           throw Error(result.error&&result.error.code==='22023'?result.error.message:
             'Save not confirmed. Your edits are still here. Try again.');
         }
-        current=await readForSave();
-        if(current.revision<result.data.revision||!changes.same(current,mapPositions(edited))){
-          latest=withLayout(current);display(actual);
-          throw Error('The saved map differs from your edits. Check the latest map before retrying.');
+        state=await readMap();
+        current=state&&state.snapshot;
+        if(!current||current.revision<result.data.revision||!changes.same(current,edited)){
+          setMap(state);throw Error('The saved map differs from your edits. Review the latest map.');
         }
       }
-      if(edited.layout){
-        try{localStorage.setItem(layoutKey,JSON.stringify(edited.layout));}
-        catch(e){throw Error('This browser could not save the map tools and buildings. Free some space and retry.');}
-      }
-      latest=withLayout(current);showRevision();
-      return latest;
-    }finally{
-      saving=false;buttons[2].disabled=false;
-    }
-  }};
-  async function poll(){
-    if(stopped||loading||saving||document.hidden||!panel.offsetWidth)return;
-    var id=++readId;
-    loading=true;buttons[2].disabled=true;
-    try{
-      var r=await SB.rpc('fox_map_snapshot');
-      if(id!==readId)return;
-      if(!authorized()||denied(r.error)){clear();bar.hidden=true;return;}
-      bar.hidden=false;
-      if(r.error)throw r.error;
-      if(!r.data){clear('No map has been saved on the server yet.');return;}
-      if(latest&&r.data.revision<latest.revision)throw Error('Older map revision');
-      latest=withLayout(r.data);
-      if(!actual){
-        actual=frame(url+'&view=actual','Actual map',display);
-        actual.style.display='none';
-      }else if(actual.contentWindow.showFoxMap)display(actual);
-    }catch(e){if(id===readId)failedRead();}
-    finally{if(id===readId){loading=false;buttons[2].disabled=false;}}
+      if(!state.canEdit){setMap(state);throw Error('Map editing is unavailable.');}
+      latest=current;
+      status.textContent='Cities '+current.cities.length+' · Flags '+current.flags.length+' · Revision '+current.revision;
+      return current;
+    }finally{saving=false;refresh.disabled=false;}
   }
+  async function poll(){
+    if(!active()||loading||saving||document.hidden||!panel.offsetWidth)return;
+    var id=++readId;
+    loading=true;refresh.disabled=true;
+    try{
+      var data=await readMap();
+      if(id===readId&&active())setMap(data);
+    }catch(e){
+      if(id===readId&&active()){
+        if(!dirty())dropFrame();
+        status.textContent=e.message;
+      }
+    }finally{if(id===readId){loading=false;refresh.disabled=false;}}
+  }
+  window.addEventListener('beforeunload',beforeLeave);
   var timer=setInterval(poll,15000);
   document.addEventListener('visibilitychange',poll);
-  if(window.IntersectionObserver){
-    var observer=new IntersectionObserver(function(entries){if(entries[0].isIntersecting)poll();});
-    observer.observe(panel);
-  }
+  var observer=window.IntersectionObserver&&new IntersectionObserver(function(entries){if(entries[0].isIntersecting)poll();});
+  if(observer)observer.observe(panel);
   var auth=SB.auth.onAuthStateChange(function(event,session){
     if(event!=='SIGNED_OUT'&&(!session||session.user.id===owner))return;
-    stopped=true;readId++;clear();clearInterval(timer);
-    delete window.FOXActualStore;
+    stopped=true;readId++;dropFrame();clearInterval(timer);
     window.removeEventListener('beforeunload',beforeLeave);
     document.removeEventListener('visibilitychange',poll);
     if(observer)observer.disconnect();
     if(auth&&auth.data)auth.data.subscription.unsubscribe();
+    panel.replaceChildren();delete panel.dataset.mounted;
   });
   poll();
 }

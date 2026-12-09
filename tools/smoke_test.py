@@ -58,7 +58,9 @@ def route(r):
 
 def run(p, width, name):
     executable = os.environ.get('FOX_TEST_BROWSER')
-    b = p.chromium.launch(**({'executable_path': executable} if executable else {}))
+    # Match the deployed origin for the parent site and its local iframe files.
+    b = p.chromium.launch(args=['--allow-file-access-from-files'],
+                          **({'executable_path': executable} if executable else {}))
     pg = b.new_page(viewport={'width': width, 'height': 900})
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -239,15 +241,15 @@ def run(p, width, name):
     foundry.goto(foundry.url)
     assert 'Q' in drawn.get_attribute('d') and drawn.get_attribute('stroke-dasharray')
 
-    # Layout planner: the iframe loads, Generate seats players, and the layout is saved under the account's own key
+    # The alliance map loads and Generate previews seats around the shared Bear Trap.
     open_tab(pg, 'layout'); pg.wait_for_timeout(800)
     lf = pg.frame_locator('#p-layout iframe')
     lf.locator('#genBtn').click(); pg.wait_for_timeout(1500)
     gen = lf.locator('#genMsg').text_content()
     assert 'players' in gen and 'failed' not in gen, gen
-    keys = next(f for f in pg.frames if 'layout.html' in f.url).evaluate("Object.keys(localStorage).filter(k=>k.indexOf('fox-layout-v1')===0)")
-    assert keys and all(k.startswith('fox-layout-v1-') for k in keys), keys
-    print(f'[{name}] layout:', gen[:120], keys)
+    assert pg.locator('#p-layout iframe').count() == 1
+    assert lf.locator('#actualSave').is_enabled()
+    print(f'[{name}] layout:', gen[:120])
     # Canyon planner (R4/admin): the map loads with all 94 buildings and a tap cycles the owner
     if open_tab(pg, 'canyon'):
         pg.wait_for_timeout(1000)

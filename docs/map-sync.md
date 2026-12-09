@@ -4,7 +4,13 @@
 
 Run [fox-map-alliances.sql](../supabase/fox-map-alliances.sql) in the FOX SQL editor. It replaces the private merge function and keeps its existing permissions and stored observations. Do not rerun the original installer. Deploy the matching Layout Planner before syncing other alliances. Older planners display every observation as FOX.
 
-Tags are case-sensitive. A missing tag means FOX for compatibility with 0.21. A question mark means the alliance is unknown. A new reading at the same flag coordinates can correct its alliance. Only the original owner can read or send the map.
+Tags are case-sensitive. A missing tag means FOX for compatibility with 0.21. A question mark means the alliance is unknown. A new reading at the same flag coordinates can correct its alliance. Companion Map Sync is reserved for the original owner.
+
+## Share the website map
+
+Apply [fox-map-sharing.sql](../supabase/fox-map-sharing.sql) in the FOX SQL editor before deploying the shared editor. Signed-in FOX accounts can view Actual map. Supabase checks the map owner or the existing R4 editor permission for every web save. The new endpoints use the existing snapshot. Existing plans remain in account storage.
+
+If you placed buildings in the owner browser before sharing was enabled, open Actual map in that browser and choose **Load buildings from this browser**, then **Save changes**. Do this before a shared layout has been saved. Review any overlapping positions before saving.
 
 ## First installation
 
@@ -22,17 +28,17 @@ Hold and release the fox to review the batch. Check unclear names, estimated coo
 
 The HQ anchors the map. Positions are absolute game coordinates. A city covers 2×2 tiles, the HQ covers 3×3 and a flag covers one. A conflict rejects the entire batch. Correct the entry or explicitly remove the stale object. A partial scan leaves unobserved objects in place. Cities match by case-insensitive name, flags by position. Remove the old entry when a player changes name or a flag moves.
 
-The owner's Layout Planner opens **Actual map** when data is available and checks for changes every 15 seconds while visible. The map shows the last saved observations and corrections. It cannot detect moves between scans.
+The Layout Planner opens **Actual map** when data is available and checks for changes every 15 seconds while visible. The map shows the last saved observations and corrections. It cannot detect moves between scans.
 
 ## Correct the actual map
 
 In **Alliance → Layout planner → Actual map**, select a city or flag on the map or in the list. Drag it or enter the game coordinates. You can correct a player name, change an alliance tag, add missing positions and remove obsolete ones. Tags are case-sensitive. The single FOX HQ provides the reference point. Moving it changes its own coordinates while keeping other objects at their game coordinates.
 
-Choose **Save changes** to write the corrections to the private map used by Companion. A rename removes the old name and adds the new one in the same request. Moving a flag replaces its old coordinates. The tracker checks the server revision before sending changes and reads the map back to verify the result. If a newer map arrives while editing, review it before trying again. Finish the save before syncing another batch from Companion. The existing server function has no atomic revision check for simultaneous edits.
+Choose **Save changes** to share the corrections. A rename removes the old name and adds the new one in the same request. Moving a flag replaces its old coordinates. Supabase checks the revision while holding the map row lock, then the tracker reads the map back to verify the result. If a newer map arrives while editing, review it before trying again.
 
-Reopen Map Sync in Companion to load the corrected landmarks. Check any older scans still queued on the device before sending them. **Planned layout** keeps each member's independent plan, including planning tools such as trap placement and generated seats.
+Reopen Map Sync in Companion to load the corrected landmarks. Check any older scans still queued on the device before sending them.
 
-Actual map also has the planner's placement, locks, alliances, city numbering, globe, generation and import/export tools. **Save changes** stores the FOX HQ, cities and flags on the server. It stores Bear Traps, extra HQs, nodes, obstacles and layout settings in this browser for the owner account. **Copy layout code** exports the objects for use in another browser. Imported or generated positions appear in the editor before saving.
+Actual map includes placement, locks, alliances, city numbering, globe, generation and import/export tools. **Save changes** shares the FOX HQ, cities, flags, Bear Traps, extra HQs, nodes, obstacles and settings. **Copy layout code** exports the objects for use in another browser. Imported or generated positions appear in the editor before saving.
 
 ## If the planner still shows only the HQ
 
