@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {"id": "2026-12-09-fox-companion-024", "date": "2026-12-09", "title": "FOX Companion 0.24 for Android", "points": ["The site owner can scan overlapping map views and send cities and flags to the Layout Planner in one update. Backpack sync is unchanged."]},
   {"id": "2026-12-09-fox-companion-021", "date": "2026-12-09", "title": "FOX Companion 0.21 for Android", "points": ["Backpack sync is available to every FOX member. Only the site owner can use Map Sync to update HQ, city and flag positions in the Layout Planner."]},
   {"id": "2026-12-09-map", "date": "2026-12-09", "title": "Layout Planner and Fortress rewards", "points": ["Manage your layout and Fortress roster in FOX. Saved plans and member lists are still available. External roster imports have ended."]},
   {id:'2026-12-08-event-guides',date:'2026-12-08',title:'Expanded Event Guide',points:['Search by event, item or tactic in Resources. Each guide includes practical decisions and links to its sources.','Use the shortcuts for common events or jump to the generation timeline.']},
@@ -1960,7 +1961,7 @@ window.FOXLayoutStore={
 function mountLayout(){
   var panel=$('p-layout');
   if(!panel||panel.querySelector('iframe'))return;
-  var url='layout.html?v=20261209-map',owner=U&&U.id;
+  var url='layout.html?v=20261209-areas',owner=U&&U.id;
   function frame(src,title,ready){
     var f=document.createElement('iframe');
     f.className='foundry-frame';f.title=title;
@@ -1976,8 +1977,8 @@ function mountLayout(){
   var plan=frame(url+'#u='+encodeURIComponent(owner||''),'Alliance layout planner');
   if(!ADMIN||!owner)return;
   var bar=document.createElement('div'),actual=null,latest=null,loading=false,stopped=false;
-  bar.hidden=true;bar.style.marginBottom='10px';
-  bar.innerHTML='<button class="chip" type="button">Actual map</button> <button class="chip" type="button">Planned layout</button> <span role="status"></span>';
+  bar.style.marginBottom='10px';
+  bar.innerHTML='<button class="chip" type="button" disabled>Actual map</button> <button class="chip" type="button">Planned layout</button> <button class="chip" type="button">Refresh map</button> <span role="status">Checking the server map…</span> <small hidden><span>Last checked</span> <time></time></small>';
   panel.insertBefore(bar,plan);
   var buttons=bar.querySelectorAll('button'),status=bar.querySelector('span');
   function select(showActual){
@@ -1987,36 +1988,58 @@ function mountLayout(){
     buttons[1].setAttribute('aria-pressed',String(!showActual));
   }
   var preferActual=true;
+  select(false);
+  buttons[2].onclick=poll;
   buttons[0].onclick=function(){preferActual=true;select(true);};
   buttons[1].onclick=function(){preferActual=false;select(false);};
-  function clear(){
-    select(false);bar.hidden=true;latest=null;
+  function clear(message){
+    select(false);bar.hidden=stopped;latest=null;
+    buttons[0].disabled=true;
+    status.textContent=message||'';
+    delete status.dataset.revision;
+    bar.querySelector('small').hidden=true;
     if(actual)actual.remove();
     actual=null;
   }
   function display(f){
     if(f!==actual||!latest)return;
     if(!f.contentWindow.showFoxMap||!f.contentWindow.showFoxMap(latest)){
-      clear();return;
+      clear('The server map could not be displayed.');return;
     }
-    if(bar.hidden){bar.hidden=false;select(preferActual);}
+    buttons[0].disabled=false;
+    select(preferActual);
     var when=Date.parse(latest.updatedAt);
-    var label='FOX Companion'+(Number.isFinite(when)?' · '+new Date(when).toLocaleString():'');
-    if(status.textContent!==label)status.textContent=label;
+    if(status.dataset.revision!==String(latest.revision)){
+      status.innerHTML='<span></span> · <span>Last map update</span> <time></time>';
+      status.querySelector('span').textContent='Cities '+latest.cities.length+' · Flags '+latest.flags.length+' · Revision '+latest.revision;
+      status.querySelector('time').textContent=Number.isFinite(when)?new Date(when).toLocaleString():'—';
+      if(!latest.cities.length&&!latest.flags.length){
+        var hint=document.createElement('strong');
+        hint.style.display='block';
+        hint.textContent='Only HQ is on the server. In FOX Companion, open Review & sync and confirm the cities and flags.';
+        status.appendChild(hint);
+      }
+      status.dataset.revision=String(latest.revision);
+    }
+    bar.querySelector('small').hidden=false;
+    bar.querySelector('small time').textContent=new Date().toLocaleTimeString();
   }
   async function poll(){
     if(stopped||loading||document.hidden||!panel.offsetWidth)return;
-    loading=true;
+    loading=true;buttons[2].disabled=true;
     try{
       var r=await SB.rpc('fox_map_snapshot');
-      if(stopped||!U||U.id!==owner||!ADMIN||r.error||!r.data){clear();return;}
+      if(stopped||!U||U.id!==owner||!ADMIN){clear();bar.hidden=true;return;}
+      if(r.error)throw r.error;
+      if(!r.data){clear('No map has been saved on the server yet.');return;}
+      if(latest&&r.data.revision<latest.revision)throw Error('Older map revision');
       latest=r.data;
       if(!actual){
         actual=frame(url+'&view=actual','Actual map',display);
         actual.style.display='none';
       }else if(actual.contentWindow.showFoxMap)display(actual);
-    }catch(e){clear();}
-    finally{loading=false;}
+    }catch(e){clear('Could not check the server map. Try Refresh map.');}
+    finally{loading=false;buttons[2].disabled=false;}
   }
   var timer=setInterval(poll,15000);
   document.addEventListener('visibilitychange',poll);

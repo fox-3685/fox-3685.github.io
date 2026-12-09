@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UN37eL4PLqh57RuuuV3E1ORt8lAnRCQ4emKvxbB9lvI='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MW5wh2Ex65obKMNm292pBbL8k5vQUVLBa+sJQZxQCtQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Alliance layout planner (Alliance tab, every member). Self-contained page shown in an iframe by
      mountLayout() in app.js. Each member's layout is saved on their account (see "account storage" at
@@ -394,7 +394,7 @@ function draw(){analyse();var W=cv.width/dpr,H=cv.height/dpr;ctx.setTransform(dp
     var fill={hq:'#D9A441',flag:'#8FA6BC',building:'#1B1F2A',node:'#2E6B3F',obstacle:'#7A2230'}[e.type]||'#16486B';
     if(e.type==='flag')fill=alColor(alOf(e));
     if(e.type==='hq')fill=hqFill(alOf(e));
-    if(e.type==='city'){fill=analysis.out(e)?'#5A1E26':analysis.dup(e)?'#5C4318':shade(alColor(cityAl(e)),.4);}
+    if(e.type==='city'){fill=!actual&&analysis.out(e)?'#5A1E26':analysis.dup(e)?'#5C4318':shade(alColor(cityAl(e)),.4);}
     ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=e===selected?3:1.2;
     ctx.strokeStyle=e===selected?'#FFFFFF':isLocked(e)?'#D9A441':e.type==='building'?'#FF7A3D':e.type==='hq'?'rgba(255,255,255,.75)':'rgba(140,200,240,.55)';ctx.stroke();
     var c=toScreen(e.x+e.w/2,e.y+e.w/2);ctx.textAlign='center';ctx.textBaseline='middle';
@@ -452,12 +452,12 @@ function panel(){analyse();var cities=ents.filter(function(e){return e.type==='c
   if(!dn.length&&!outs.length&&!ph.length&&ents.some(function(e){return e.type==='building';}))h+='<p class="ok">Nothing to fix. Every member has one spot inside the territory.</p>';
   $('issues').innerHTML=h;
   var q=query.trim().toLowerCase();
-  var rows=ents.filter(function(e){var label=(e.type==='city'?(e.name||'')+' #'+(e.num||'')+(e.globe?' globe':''):LABEL[e.type]||e.type).toLowerCase(),g=gameCoord(e);return !q||label.indexOf(q)>=0||(g.x+':'+g.y).indexOf(q)>=0;})
+  var rows=ents.filter(function(e){var label=(e.type==='city'?(e.name||'')+' #'+(e.num||'')+(e.globe?' globe':''):LABEL[e.type]||e.type).toLowerCase(),g=gameCoord(e);return !q||(actual&&alTag(alOf(e)).toLowerCase().includes(q))||label.indexOf(q)>=0||(g.x+':'+g.y).indexOf(q)>=0;})
     .map(function(e){return {c:e,t:e.type==='city'?bestTime(e):null};})
     .sort(function(a,b){return (ORDER[a.c.type]-ORDER[b.c.type])||((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t))||(a.c.name||'').localeCompare(b.c.name||'');});
   var kindCount={};
   $('list').innerHTML=rows.map(function(r){var e=r.c,i=ents.indexOf(e),g=gameCoord(e),title;
-    if(e.type==='city')title=esc(e.name||'(no name)')+(e.globe?'<span class="tag globe">globe</span>':'')+(analysis.dup(e)?'<span class="tag dup">twice</span>':'')+(analysis.out(e)?'<span class="tag out">outside</span>':'');
+    if(e.type==='city')title=(actual?esc('['+alTag(alOf(e))+'] '):'')+esc(e.name||'(no name)')+(e.globe?'<span class="tag globe">globe</span>':'')+(analysis.dup(e)?'<span class="tag dup">twice</span>':'')+(!actual&&analysis.out(e)?'<span class="tag out">outside</span>':'');
     else{var kk=nameOf(e);kindCount[kk]=(kindCount[kk]||0)+1;
       title='<b>'+esc(kk)+(ents.filter(function(x){return x.type!=='city'&&nameOf(x)===kk;}).length>1?' '+kindCount[kk]:'')+'</b>';}
     return '<div class="li" data-i="'+i+'" role="button" tabindex="0"><span>'+title+'<br><small>X:'+g.x+' Y:'+g.y+'</small></span><span class="t">'+(e.type==='city'?(r.t===null?'–':r.t+'s'):'')+'</span></div>';}).join('')||'<p class="msg">Nothing matches.</p>';
@@ -850,11 +850,21 @@ if(actual){
   window.showFoxMap=function(data){
     if(!data||!Number.isSafeInteger(data.revision)||!Array.isArray(data.cities)||!Array.isArray(data.flags))return false;
     if(revision!==null&&data.revision<=revision)return true;
-    var seen=new Set(),next=[];
+    var seen=new Set(),next=[],alliances=new Map([['FOX',mkAl('fox')]]);
+    function alliance(tag){
+      if(!alliances.has(tag)){
+        var id=tag==='NGT'?'ngt':'scan'+alliances.size;
+        var color=tag==='?'?'#8D99A6':tag==='NGT'?ALDEF.ngt.color:PALETTE[(alliances.size-1)%PALETTE.length];
+        alliances.set(tag,{id:id,tag:tag,name:'',color:color});
+      }
+      return alliances.get(tag).id;
+    }
     function add(type,p){
       var w=SIZE[type];
       if(!p||![p.x,p.y].every(function(n){return Number.isInteger(n)&&n>=0&&n+w<=1201;}))return false;
-      var e={type:type,w:w,al:'fox',x:data.hq.y-p.y-w+1,y:data.hq.x-p.x-w+1};
+      var tag=type==='hq'||p.tag===undefined?'FOX':p.tag;
+      if(typeof tag!=='string'||!/^(?:[\p{L}\p{N}]{1,4}|\?)$/u.test(tag))return false;
+      var e={type:type,w:w,al:alliance(tag),x:data.hq.y-p.y-w+1,y:data.hq.x-p.x-w+1};
       if(type==='city'){
         if(typeof p.name!=='string'||!p.name.trim())return false;
         e.name=p.name.trim();
@@ -868,6 +878,7 @@ if(actual){
     }
     if(!add('hq',data.hq)||!data.cities.every(function(p){return add('city',p);})||
        !data.flags.every(function(p){return add('flag',p);}))return false;
+    ALS=Array.from(alliances.values());
     anchor={x:data.hq.x,y:data.hq.y};ents=next;selected=null;revision=data.revision;
     $('hint').textContent='Drag to pan. Scroll or pinch to zoom.';
     ensureNums();panel();fit();return true;

@@ -35,6 +35,9 @@ try {
   assert.equal(await allowed(),true);
   assert.equal(await read(),null);
   assert.deepEqual(await sync(batch),{ok:true,revision:1});
+  await sql('reset role');
+  await sql(readFileSync(new URL('../supabase/fox-map-alliances.sql',import.meta.url),'utf8'));
+  await login(owner);
   assert.equal((await sync(batch)).revision,1);
   await sync({hq,cities:[],flags:[{x:761,y:471}]});
   assert.deepEqual((await read()).cities,[city]);
@@ -62,8 +65,32 @@ try {
   assert.equal(await read(),null);
   await assert.rejects(sync(batch),{code:'42501'});
   await login(owner);
+  const tagged={hq,cities:[{...moved,tag:'fox'}],flags:[{...flag,tag:'NGT'}]};
+  await sync(tagged);
+  assert.equal((await read()).cities[0].tag,'fox');
+  assert.ok((await read()).flags.some(p=>p.tag==='NGT'));
+  await sync({hq,cities:[],flags:[{...flag,tag:'SIN'}]});
+  assert.equal((await read()).flags.length,2);
+  assert.ok((await read()).flags.some(p=>p.tag==='SIN'));
+  await assert.rejects(sync({...tagged,flags:[{...flag,tag:'<b>'}]}),{code:'22023'});
+  await sync({hq,cities:[],flags:[],removedFlags:[flag]});
+  assert.deepEqual((await read()).flags,saved.flags);
   await sync({hq,cities:[],flags:[],removedCities:[{name:city.name}]});
   assert.deepEqual((await read()).cities,[]);
+  if(process.argv[2]){
+    const replay=JSON.parse(readFileSync(process.argv[2],'utf8'));
+    await sql('reset role; update fox_map.state set snapshot=null');
+    await login(owner);
+    assert.equal((await sync(replay)).revision,1);
+    const actual=await read();
+    assert.deepEqual(actual.hq,replay.hq);
+    for(const key of ['cities','flags']){
+      const sorted=rows=>rows.slice().sort((a,b)=>a.x-b.x||a.y-b.y);
+      assert.deepEqual(sorted(actual[key]),sorted(replay[key]));
+    }
+    assert.equal((await sync(replay)).revision,1);
+    console.log('Recovered the full Android batch from the disposable database.');
+  }
   await sql('reset role; update public.profiles set is_admin=false');
   await login(owner);
   assert.equal(await read(),null);

@@ -1,20 +1,34 @@
 # FOX Companion map sync
 
-## Activate once
+## Upgrade from 0.21
+
+Run [fox-map-alliances.sql](../supabase/fox-map-alliances.sql) in the FOX SQL editor. It replaces the private merge function and keeps its existing permissions and stored observations. Do not rerun the original installer. Deploy the matching Layout Planner before syncing other alliances. Older planners display every observation as FOX.
+
+Tags are case-sensitive. A missing tag means FOX for compatibility with 0.21. A question mark means the alliance is unknown. A new reading at the same flag coordinates can correct its alliance. Only the original owner can read or send the map.
+
+## First installation
 
 1. In the FOX Supabase dashboard, confirm that Adrian is the only administrator in `profiles`. The installer pins that account by UUID. It aborts if the count differs from one.
 2. Retire the `wos-sync` and `wos-profile` Edge Functions in the dashboard. Remove their dedicated `WOS_API_KEY` secret and revoke the old provider key at its source. Keep unrelated secrets. Removing source files from Git does not stop deployed functions.
 3. Run [fox-map.sql](../supabase/fox-map.sql) once in the SQL editor. It creates the private map and three RPCs, stops the old scheduled job and revokes client access to the old lookup quota function. Existing player data, profiles, Backpack records and plans stay intact.
 4. Check that both old functions are gone. If pg_cron is installed, `select count(*) from cron.job where jobname='wos-sync'` should return zero. Check the Functions logs for any remaining import traffic.
-5. Use the matching site build and Android app. Verify that only the owner sees Map Sync. A second account should receive false from `fox_map_access`, null from `fox_map_snapshot` and an authorization error on writes. Test against a disposable database before release.
+5. Apply the upgrade above and use the matching site build and Android app. Verify that only the owner sees Map Sync. A second account should receive false from `fox_map_access`, null from `fox_map_snapshot` and an authorization error on writes. Test against a disposable database before release.
 
 ## Scan
 
-Select the FOX Tundra HQ in the game and capture its information card. Check the coordinates. Repeat for each selected city and banner. Review names, object types and coordinates before sending the batch. Stylized characters may need correction.
+Confirm the FOX HQ coordinates once, then close its card. Show the HQ and nearby labels on the first open map view. Tap the fox and wait for the ring to stop. Pan at the same zoom, keeping at least two previously scanned city names visible. Tap the fox once per view. After restarting, resume near two saved cities or the HQ.
+
+Hold and release the fox to review the batch. Check unclear names, estimated coordinates and conflicting readings under **Review pending readings**. Move the map to expose labels hidden by menus. Use **Review & sync** and **Update layout** to send one batch. Skipped entries remain on the device. The single-card option is still available for corrections.
 
 The HQ anchors the map. Positions are absolute game coordinates. A city covers 2×2 tiles, the HQ covers 3×3 and a flag covers one. A conflict rejects the entire batch. Correct the entry or explicitly remove the stale object. A partial scan leaves unobserved objects in place. Cities match by case-insensitive name, flags by position. Remove the old entry when a player changes name or a flag moves.
 
 The owner's Layout Planner opens **Actual map** when data is available and checks for changes every 15 seconds while visible. **Planned layout** stays editable and keeps its own saved data. The map shows the last confirmed observations. It cannot detect moves between scans.
+
+## If the planner still shows only the HQ
+
+Open **Actual map** and choose **Refresh map**. Compare the revision and counts with the receipt in Companion. The receipt counts the whole saved map, including earlier scans. **Planned layout** keeps your manual edits separate.
+
+If the server rejects alliance tags, apply the upgrade above before retrying the full batch. Leave **Send FOX only** unchecked to include other alliances. Check the outgoing counts in **Review & sync**. Pending readings stay local until reviewed. Companion 0.24 keeps the draft if it cannot verify the saved positions, tags and removals. A failed verification can follow a successful write, so check the server map before retrying.
 
 ## Local checks
 
