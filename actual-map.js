@@ -15,7 +15,7 @@
         occupied.add(tile);
       }
       const position={x,y};
-      if(width!==3 && point.tag!==undefined && point.tag!=='FOX'){
+      if(point.tag!==undefined && point.tag!=='FOX'){
         if(typeof point.tag!=='string' || !/^(?:[\p{L}\p{N}]{1,4}|\?)$/u.test(point.tag))
           throw Error('Use 1 to 4 letters or digits for the alliance tag, or ? if unknown.');
         position.tag=point.tag;
@@ -36,7 +36,16 @@
       const position=place(flag,1);
       flags.set(position.x+','+position.y,position);
     }
-    return {hq,cities,flags};
+    const layout=snapshot.layout;
+    if(layout!==undefined){
+      if(!layout || !Array.isArray(layout.fixtures))throw Error('Reload the map before saving its settings.');
+      const widths={hq:3,building:3,node:2,obstacle:1};
+      for(const fixture of layout.fixtures){
+        if(!Object.hasOwn(widths,fixture.type))throw Error('Unknown map element.');
+        place(fixture,widths[fixture.type]);
+      }
+    }
+    return {hq,cities,flags,layout};
   }
 
   function matches(a,b){
@@ -47,10 +56,17 @@
     for(const [key,point] of b)if(!matches(a.get(key),point))return false;
     return true;
   }
+  function jsonEqual(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+    const keys=Object.keys(a);
+    return keys.length===Object.keys(b).length&&keys.every(key=>Object.hasOwn(b,key)&&jsonEqual(a[key],b[key]));
+  }
   function same(a,b){
     try{
       const left=indexMap(a),right=indexMap(b);
-      return matches(left.hq,right.hq) && equalEntries(left.cities,right.cities) && equalEntries(left.flags,right.flags);
+      return matches(left.hq,right.hq) && equalEntries(left.cities,right.cities) &&
+        equalEntries(left.flags,right.flags) && jsonEqual(left.layout,right.layout);
     }catch(invalid){return false;}
   }
 

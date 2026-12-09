@@ -59,7 +59,7 @@ async function checkCanvas(page,frame,width){
     await frame.locator('#undo').click();
     assert.equal(await dirty(frame),false);
   }
-  for(const tool of ['city','flag']){
+  for(const tool of ['city','flag','building','node','obstacle','hq']){
     await row(frame,/Δ FOX/).click();
     await frame.locator('[data-tool="'+tool+'"]').click();
     const position={x:center.x-105,y:center.y+65};
@@ -141,6 +141,42 @@ async function editMap(page,frame,width){
   assert.equal(await frame.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true);
 }
 
+async function checkMapTools(page,frame){
+  const code={v:1,a:[750,470],l:{},al:[
+    {id:'fox',tag:'FOX',name:'Main',color:'#35c8f5'},
+    {id:'ngt',tag:'NGT',name:'Neighbor',color:'#b57bff'}
+  ],e:[['hq',-2,-2,'','fox'],['building',-4,2],['node',3,3],
+    ['hq',-14,-14,'','ngt'],['obstacle',4,5],['city',3,-7,'Existing player','fox',1,1]]};
+  await frame.locator('#importBox').fill('FOXLAYOUT:'+Buffer.from(JSON.stringify(code)).toString('base64'));
+  await frame.locator('#importBtn').click();
+  await row(frame,/Bear Trap/).waitFor();
+  assert.equal(await row(frame,/NGT HQ/).count(),1);
+  assert.equal(await row(frame,/Existing player/).getByText('globe').count(),1);
+  await frame.locator('#gen0').fill('2');
+  await frame.locator('#genBtn').click();
+  await frame.locator('#genMsg').getByText(/players/).waitFor();
+  await frame.locator('#undo').click();
+  await row(frame,/Existing player/).waitFor();
+  await frame.locator('#renumBtn').click();
+  await frame.locator('#actualSave').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fox-actual-layout-owner')||'null')?.fixtures.length===4);
+  const writes=await page.evaluate(()=>window.writes);
+  const sent=writes.at(-1);
+  assert.equal(sent.cities[0].name,'Existing player');
+  assert.equal(sent.layout,undefined);
+  await row(frame,/Bear Trap/).click();
+  await move(frame,746,460);
+  await frame.locator('#actualSave').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('fox-actual-layout-owner')).fixtures
+    .some(p=>p.type==='building'&&p.x===746&&p.y===460));
+  assert.equal(await page.evaluate(()=>window.writes.length),writes.length);
+  // Reload the actual iframe with the same saved snapshot to emulate reopening the tracker.
+  await page.evaluate(()=>document.querySelector('iframe[title="Actual map"]').contentWindow.location.reload());
+  await row(frame,/Bear Trap/).getByText(/X:746 Y:460/).waitFor();
+  assert.equal(await row(frame,/Existing player/).getByText('globe').count(),1);
+  assert.equal(await frame.locator('#actualSave').isDisabled(),true);
+}
+
 async function check(browser,width,admin){
   const page=await browser.newPage({viewport:{width,height:900},hasTouch:width===400});
   page.setDefaultTimeout(4000);
@@ -177,11 +213,11 @@ async function check(browser,width,admin){
     assert.match(await rows(),/X:747 Y:468/);
     assert.match(await rows(),/X:753 Y:472/);
     assert.equal(await actual.locator('#list b').filter({hasText:'Δ FOX'}).count(),0);
-    assert.equal(await actual.locator('#reset').isVisible(),false);
+    assert.equal(await actual.locator('#reset').isVisible(),true);
     assert.equal(await actual.locator('#undo').isVisible(),true);
     assert.equal(await actual.locator('body').evaluate(el=>el.scrollWidth<=innerWidth),true);
     const before=await page.evaluate(()=>localStorage.getItem('fox-layout-v1-owner'));
-    assert.equal(await actual.locator('#copyLink').isVisible(),false);
+    assert.equal(await actual.locator('#copyLink').isVisible(),true);
     await page.getByRole('button',{name:'Planned layout'}).click();
     await plan.locator('#list').waitFor();
     await page.evaluate(()=>{
@@ -197,6 +233,7 @@ async function check(browser,width,admin){
     assert.equal(await actual.locator('body').evaluate((el,m)=>window.showFoxMap({...m,revision:3,flags:[m.hq]}),map),false);
     assert.match(await rows(),/X:740 Y:468/);
     await editMap(page,actual,width);
+    await checkMapTools(page,actual);
     assert.equal(await page.evaluate(()=>localStorage.getItem('fox-layout-v1-owner')),before);
     assert.equal(await page.evaluate(()=>loads),1);
     assert.equal(await page.evaluate(()=>saves),0);

@@ -32,6 +32,8 @@ Choose **Save changes** to write the corrections to the private map used by Comp
 
 Reopen Map Sync in Companion to load the corrected landmarks. Check any older scans still queued on the device before sending them. **Planned layout** keeps each member's independent plan, including planning tools such as trap placement and generated seats.
 
+Actual map also has the planner's placement, locks, alliances, city numbering, globe, generation and import/export tools. **Save changes** stores the FOX HQ, cities and flags on the server. It stores Bear Traps, extra HQs, nodes, obstacles and layout settings in this browser for the owner account. **Copy layout code** exports the objects for use in another browser. Imported or generated positions appear in the editor before saving.
+
 ## If the planner still shows only the HQ
 
 Open **Actual map** and choose **Refresh map**. Compare the revision and counts with the receipt in Companion. The receipt counts the whole saved map, including earlier scans.
