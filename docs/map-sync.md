@@ -22,11 +22,19 @@ Hold and release the fox to review the batch. Check unclear names, estimated coo
 
 The HQ anchors the map. Positions are absolute game coordinates. A city covers 2×2 tiles, the HQ covers 3×3 and a flag covers one. A conflict rejects the entire batch. Correct the entry or explicitly remove the stale object. A partial scan leaves unobserved objects in place. Cities match by case-insensitive name, flags by position. Remove the old entry when a player changes name or a flag moves.
 
-The owner's Layout Planner opens **Actual map** when data is available and checks for changes every 15 seconds while visible. **Planned layout** stays editable and keeps its own saved data. The map shows the last confirmed observations. It cannot detect moves between scans.
+The owner's Layout Planner opens **Actual map** when data is available and checks for changes every 15 seconds while visible. The map shows the last saved observations and corrections. It cannot detect moves between scans.
+
+## Correct the actual map
+
+In **Alliance → Layout planner → Actual map**, select a city or flag on the map or in the list. Drag it or enter the game coordinates. You can correct a player name, change an alliance tag, add missing positions and remove obsolete ones. Tags are case-sensitive. The single FOX HQ provides the reference point. Moving it changes its own coordinates while keeping other objects at their game coordinates.
+
+Choose **Save changes** to write the corrections to the private map used by Companion. A rename removes the old name and adds the new one in the same request. Moving a flag replaces its old coordinates. The tracker checks the server revision before sending changes and reads the map back to verify the result. If a newer map arrives while editing, review it before trying again. Finish the save before syncing another batch from Companion. The existing server function has no atomic revision check for simultaneous edits.
+
+Reopen Map Sync in Companion to load the corrected landmarks. Check any older scans still queued on the device before sending them. **Planned layout** keeps each member's independent plan, including planning tools such as trap placement and generated seats.
 
 ## If the planner still shows only the HQ
 
-Open **Actual map** and choose **Refresh map**. Compare the revision and counts with the receipt in Companion. The receipt counts the whole saved map, including earlier scans. **Planned layout** keeps your manual edits separate.
+Open **Actual map** and choose **Refresh map**. Compare the revision and counts with the receipt in Companion. The receipt counts the whole saved map, including earlier scans.
 
 If the server rejects alliance tags, apply the upgrade above before retrying the full batch. Leave **Send FOX only** unchecked to include other alliances. Check the outgoing counts in **Review & sync**. Pending readings stay local until reviewed. Companion 0.24 keeps the draft if it cannot verify the saved positions, tags and removals. A failed verification can follow a successful write, so check the server map before retrying.
 

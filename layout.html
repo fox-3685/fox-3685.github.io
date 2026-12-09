@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MW5wh2Ex65obKMNm292pBbL8k5vQUVLBa+sJQZxQCtQ='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IrP9F3xmy0Exbif794gHGzqUInOR/rfFeZ2GLqnASG4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Alliance layout planner (Alliance tab, every member). Self-contained page shown in an iframe by
      mountLayout() in app.js. Each member's layout is saved on their account (see "account storage" at
@@ -65,7 +65,26 @@ textarea{min-height:64px;font:12px var(--num);resize:vertical}
 .alrow .alTag{font:600 13px var(--head);letter-spacing:.06em;text-transform:uppercase}
 .alrow .btn{padding:7px 0}
 .alrow .btn:disabled{opacity:.3;cursor:default}
-.actual .tools,.actual aside>section:not(.observed),.actual #copyLink,.actual #shareMsg~*,.actual #renumBtn,.actual #renumBtn+span,.actual .share-actions+.row{display:none}
+.actual aside>section:not(.observed),.actual #copyCode,.actual #clearCities,.actual #clearAll,.actual .sel .chk,.actual .tools .plan-only,.actual #alNewName,.actual #copyLink,.actual #shareMsg~*,.actual #renumBtn,.actual #renumBtn+span,.actual .share-actions+.row{display:none}
+body:not(.editing) .edit-only,.actual:not(.editing) .tools{display:none}
+.actual.editing #selCard:not([hidden]),.actual.editing #alliancesCard{display:block}
+.actual #selCard{order:-2}
+.actual #alliancesCard{order:1}
+.actual #alList{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.actual .aladd{grid-template-columns:minmax(0,1fr) auto}
+.actual .hint{color:var(--ink);background:var(--panel);padding:4px 7px;border-radius:6px;pointer-events:none}
+.actual button:disabled{opacity:.48;cursor:default}
+#toolTip{display:none}
+@media(max-width:900px){.editing #toolTip{display:block;flex-basis:100%;color:var(--muted);font-size:12px}}
+#actualActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 340px}
+body:not(.editing) #actualActions{display:none}
+#actualStatus{flex:1 1 160px;font-size:13px;overflow-wrap:anywhere;color:var(--muted)}
+#actualStatus.warn{color:var(--warn)}
+#selDelete{margin-top:8px;color:#ffae9d}
+.actual .tools [hidden]{display:none}
+.actual .tools{touch-action:pan-x}
+.actual #selCard input,.actual #selCard select{min-width:0}
+.actual #actualActions button,.actual #selCard button{min-height:40px}
 .actual .stats{grid-template-columns:repeat(2,1fr)}
 .actual .stats>div:not(:first-child):not(:nth-child(3)){display:none}
 .alcnt{grid-column:2/-1;font-size:11px;color:var(--muted);margin:-1px 0 8px}
@@ -106,6 +125,12 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
   <header class="top">
     <h1><span>FOX</span> Alliance Layout</h1>
     <span class="sub" id="meta">Joint FOX + NGT map · no cities yet</span>
+    <div id="actualActions" class="edit-only">
+      <button type="button" class="btn main" id="actualSave" disabled>Save changes</button>
+      <button type="button" class="btn" id="actualRevert" disabled>Revert</button>
+      <span id="actualStatus" role="status" aria-live="polite"></span>
+    </div>
+    <span id="toolTip">Swipe the toolbar sideways for more tools. Select an object to edit it below the map.</span>
   </header>
 
   <div class="mapwrap" id="mapwrap">
@@ -116,12 +141,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
       <div class="tcol"><button type="button" data-tool="city" aria-pressed="false">+ City</button><button type="button" class="lock" data-lock="city" aria-pressed="false" aria-label="Lock cities" title="Lock cities"></button></div>
       <select id="alPick" aria-label="Alliance for new flags and HQs" title="Alliance for new flags and HQs"></select>
       <div class="tcol"><button type="button" data-tool="flag" aria-pressed="false">+ Flag</button><button type="button" class="lock" data-lock="flag" aria-pressed="false" aria-label="Lock this alliance's flags"></button></div>
-      <div class="tcol"><button type="button" data-tool="hq" aria-pressed="false">+ HQ</button><button type="button" class="lock" data-lock="hq" aria-pressed="false" aria-label="Lock this alliance's HQ"></button></div>
-      <div class="tcol"><button type="button" data-tool="building" aria-pressed="false">+ Bear Trap</button><button type="button" class="lock" data-lock="building" aria-pressed="false" aria-label="Lock Bear Traps" title="Lock Bear Traps"></button></div>
-      <div class="tcol"><button type="button" data-tool="node" aria-pressed="false">+ Node</button><button type="button" class="lock" data-lock="node" aria-pressed="false" aria-label="Lock nodes" title="Lock nodes"></button></div>
-      <div class="tcol"><button type="button" data-tool="obstacle" aria-pressed="false">+ Obstacle</button><button type="button" class="lock" data-lock="obstacle" aria-pressed="false" aria-label="Lock obstacles" title="Lock obstacles"></button></div>
+      <div class="tcol plan-only"><button type="button" data-tool="hq" aria-pressed="false">+ HQ</button><button type="button" class="lock" data-lock="hq" aria-pressed="false" aria-label="Lock this alliance's HQ"></button></div>
+      <div class="tcol plan-only"><button type="button" data-tool="building" aria-pressed="false">+ Bear Trap</button><button type="button" class="lock" data-lock="building" aria-pressed="false" aria-label="Lock Bear Traps" title="Lock Bear Traps"></button></div>
+      <div class="tcol plan-only"><button type="button" data-tool="node" aria-pressed="false">+ Node</button><button type="button" class="lock" data-lock="node" aria-pressed="false" aria-label="Lock nodes" title="Lock nodes"></button></div>
+      <div class="tcol plan-only"><button type="button" data-tool="obstacle" aria-pressed="false">+ Obstacle</button><button type="button" class="lock" data-lock="obstacle" aria-pressed="false" aria-label="Lock obstacles" title="Lock obstacles"></button></div>
       <button type="button" data-tool="delete" class="del" aria-pressed="false">Delete</button>
+      <button type="button" id="deleteGroup" class="del" hidden>Delete selection</button>
       <button type="button" id="undo">Undo</button>
+      <button type="button" id="redo" class="edit-only">Redo</button>
       <button type="button" id="copyBtn" title="Copy the selection (Ctrl+C)">Copy</button>
       <button type="button" id="pasteBtn" title="Paste under the mouse (Ctrl+V)">Paste</button>
       <button type="button" id="coordsToggle" aria-pressed="false">X:Y</button>
@@ -145,7 +172,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="alliancesCard">
       <h2>Alliances</h2>
       <div id="alList"></div>
       <div class="aladd"><input type="text" id="alNewTag" maxlength="4" placeholder="Tag" aria-label="New alliance tag"><input type="text" id="alNewName" maxlength="30" placeholder="Alliance name (optional)" aria-label="New alliance name"><button type="button" class="btn" id="alAdd">Add</button></div>
@@ -180,6 +207,7 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--ice)}
       <label for="selX">In-game coordinates</label>
       <div class="row"><input type="number" id="selX" inputmode="numeric" min="0" max="1200" aria-label="X coordinate" placeholder="X"><input type="number" id="selY" inputmode="numeric" min="0" max="1200" aria-label="Y coordinate" placeholder="Y"><button type="button" class="btn" id="selMove">Move here</button></div>
       <p class="msg" id="selInfo"></p>
+      <button type="button" class="btn edit-only" id="selDelete">Delete selected</button>
     </section>
 
     <section class="card observed">
@@ -232,7 +260,11 @@ function cleanAnchor(a,d){return a&&typeof a==='object'?{x:cInt(a.x,d.x),y:cInt(
 var SIZE={city:2,flag:1,building:3,hq:3,node:2,obstacle:1};
 /* The account id arrives in the hash (never sent to the server) and keeps each member's saved layout apart. */
 var actual=new URLSearchParams(location.search).get('view')==='actual';
+var actualStore=actual&&window.parent!==window&&window.parent.FOXActualStore;
+var editing=!!(actualStore&&typeof actualStore.save==='function');
+var baseMap=null,waitingMap=null,baseContent='',savingMap=false,redo=[];
 if(actual)document.body.classList.add('actual');
+if(editing)document.body.classList.add('editing');
 var SFX=(location.hash.match(/[#&]u=([\w-]+)/)||[])[1];SFX=SFX?'-'+SFX:'';
 var GRID=30, KEY='fox-layout-v1'+SFX;
 
@@ -268,21 +300,21 @@ function isLight(h){var c=hexRgb(h);return (.299*c[0]+.587*c[1]+.114*c[2])/255>.
 function hqFill(id){return HQCOL[id]||alColor(id);}
 function toolType(t){return t;}
 function toolAl(){return curAl;}
-function hasAl(t){return t==='flag'||t==='hq';}
+function hasAl(t){return t==='flag'||t==='hq'||(actual&&t==='city');}
 function alOf(e){return e.al||ALS[0].id;}
 function nameOf(e){return e.type==='flag'?alTag(alOf(e))+' flag':e.type==='hq'?alTag(alOf(e))+' HQ':(LABEL[e.type]||e.type);}
 /* Pinned kinds: their elements cannot be dragged, moved by X:Y, deleted or cleared until unlocked.
    Flags and HQs lock per alliance ("flag-fox", "hq-ngt", …); the toolbar locks act on the picked alliance. */
 var LOCKKEY='fox-layout-locks'+SFX,locks={};
-try{locks=cleanLocks(JSON.parse(localStorage.getItem(LOCKKEY)||'{}'));}catch(e){locks={};}
+if(!actual)try{locks=cleanLocks(JSON.parse(localStorage.getItem(LOCKKEY)||'{}'));}catch(e){locks={};}
 function kindOf(e){return (e.type==='flag'||e.type==='hq')?e.type+'-'+alOf(e):e.type;}
 function isLocked(e){return !!locks[kindOf(e)];}
 var LOCKNAME={node:'Nodes',obstacle:'Obstacles',city:'Cities',building:'Bear Traps'};
 function lockKey(k){return k==='flag'||k==='hq'?k+'-'+curAl:k;}
 function lockName(k){var m=/^(flag|hq)-(.+)$/.exec(k);return m?alTag(m[2])+(m[1]==='flag'?' flags':' HQs'):LOCKNAME[k]||k;}
 function snapshot(){return JSON.stringify({ents:ents,anchor:anchor,alliances:ALS});}
-function pushHistory(){history.push(snapshot());if(history.length>60)history.shift();}
-function save(){if(actual)return;try{localStorage.setItem(KEY,snapshot());}catch(e){}cloudSave();}
+function pushHistory(before){if(editing)redo=[];history.push(before||snapshot());if(history.length>60)history.shift();}
+function save(){if(actual){if(editing)updateEditor();return;}try{localStorage.setItem(KEY,snapshot());}catch(e){}cloudSave();}
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.ents)){ents=cleanEnts(s.ents);anchor=cleanAnchor(s.anchor,anchor);ALS=cleanAls(s.alliances);return true;}}catch(e){}return false;}
 /* Every member starts from the joint FOX + NGT map without its cities (HQs, Bear Traps, banners, nodes) and builds from there. */
 function rowEnt(r){var e={type:r[0],x:r[1],y:r[2],w:SIZE[r[0]]||1};if(r[0]==='city')e.name=r[3];if(r[4])e.al=r[4];return e;}
@@ -345,11 +377,11 @@ function shareLink(){var data=encodeURIComponent(encode());return 'https://wosne
 var cv=document.getElementById('map'),ctx=cv.getContext('2d'),wrap=document.getElementById('mapwrap'),exporting=false;
 var view={s:16,ox:0,oy:0},dpr=1;
 /* View angle in degrees: 45 is the in-game diamond. The rotate buttons change it in 45° steps. */
-var ROT=45;try{var r0=parseInt(localStorage.getItem('fox-layout-rot'+SFX),10);if(!isNaN(r0))ROT=r0;}catch(e){}
+var ROT=45;if(!actual)try{var r0=parseInt(localStorage.getItem('fox-layout-rot'+SFX),10);if(!isNaN(r0))ROT=r0;}catch(e){}
 function rc(){var a=ROT*Math.PI/180;return {c:Math.cos(a),s:Math.sin(a)};}
 function toScreen(gx,gy){var t=rc();return {x:view.ox+(gx*t.c-gy*t.s)*view.s,y:view.oy+(gx*t.s+gy*t.c)*view.s};}
 function toGrid(sx,sy){var t=rc(),dx=(sx-view.ox)/view.s,dy=(sy-view.oy)/view.s;return {x:dx*t.c+dy*t.s,y:-dx*t.s+dy*t.c};}
-function rotateView(step){var r=wrap.getBoundingClientRect(),mid=toGrid(r.width/2,r.height/2);ROT=((ROT+step)%360+360)%360;try{localStorage.setItem('fox-layout-rot'+SFX,String(ROT));}catch(e){}
+function rotateView(step){var r=wrap.getBoundingClientRect(),mid=toGrid(r.width/2,r.height/2);ROT=((ROT+step)%360+360)%360;if(!actual)try{localStorage.setItem('fox-layout-rot'+SFX,String(ROT));}catch(e){}
   var c=toScreen(mid.x,mid.y);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;draw();}
 function resize(){dpr=window.devicePixelRatio||1;var r=wrap.getBoundingClientRect();cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);draw();}
 var needsFit=false;
@@ -359,9 +391,10 @@ function fit(){var r=wrap.getBoundingClientRect();
   if(!ents.length){view={s:16,ox:r.width/2,oy:r.height/2};return draw();}
   var t=rc(),xs=[],ys=[];ents.forEach(function(e){[[e.x,e.y],[e.x+e.w,e.y],[e.x,e.y+e.w],[e.x+e.w,e.y+e.w]].forEach(function(p){xs.push(p[0]*t.c-p[1]*t.s);ys.push(p[0]*t.s+p[1]*t.c);});});
   var w=Math.max(1,Math.max.apply(null,xs)-Math.min.apply(null,xs)),h=Math.max(1,Math.max.apply(null,ys)-Math.min.apply(null,ys));
-  view.s=Math.max(.35,Math.min(40,Math.min((r.width-40)/w,(r.height-90)/h)));
+  var top=editing?document.querySelector('.tools').offsetHeight+24:65,bottom=editing?78:25;
+  view.s=Math.max(.35,Math.min(40,Math.min((r.width-40)/w,(r.height-top-bottom)/h)));
   var cx=(Math.max.apply(null,xs)+Math.min.apply(null,xs))/2,cy=(Math.max.apply(null,ys)+Math.min.apply(null,ys))/2;
-  view.ox=r.width/2-cx*view.s;view.oy=(r.height+40)/2-cy*view.s;draw();}
+  view.ox=r.width/2-cx*view.s;view.oy=(r.height+top-bottom)/2-cy*view.s;draw();}
 function poly(x,y,w){var a=toScreen(x,y),b=toScreen(x+w,y),c=toScreen(x+w,y+w),d=toScreen(x,y+w);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();}
 /* The whole state map, 0 to 1200 in X and Y. Grid cells go from (anchorY-1200, anchorX-1200) to (anchorY, anchorX). */
 function mapBounds(){return {x0:anchor.y-1200,x1:anchor.y+1,y0:anchor.x-1200,y1:anchor.x+1};}
@@ -462,22 +495,24 @@ function panel(){analyse();var cities=ents.filter(function(e){return e.type==='c
       title='<b>'+esc(kk)+(ents.filter(function(x){return x.type!=='city'&&nameOf(x)===kk;}).length>1?' '+kindCount[kk]:'')+'</b>';}
     return '<div class="li" data-i="'+i+'" role="button" tabindex="0"><span>'+title+'<br><small>X:'+g.x+' Y:'+g.y+'</small></span><span class="t">'+(e.type==='city'?(r.t===null?'–':r.t+'s'):'')+'</span></div>';}).join('')||'<p class="msg">Nothing matches.</p>';
   if(selected&&ents.indexOf(selected)>=0){var isCity=selected.type==='city',g=gameCoord(selected);$('selCard').hidden=false;$('selTitle').textContent='Selected '+nameOf(selected);$('selNameRow').hidden=!isCity;
-    $('selAlRow').hidden=!hasAl(selected.type);if(hasAl(selected.type))$('selAl').value=alOf(selected);
+    $('selAlRow').hidden=!hasAl(selected.type)||actual&&selected.type==='hq';$('selDelete').disabled=selected.type==='hq'||isLocked(selected);if(hasAl(selected.type))$('selAl').value=alOf(selected);
     if(isCity&&document.activeElement!==$('selName'))$('selName').value=selected.name||'';if(isCity)$('selGlobe').checked=!!selected.globe;
     if(document.activeElement!==$('selX')&&document.activeElement!==$('selY')){$('selX').value=g.x;$('selY').value=g.y;}
     var t=isCity?marchTimes(selected):[],gi='';
     if(isCity&&selected.globe){var bs=boostedBy(selected);gi=' · globe boosts '+bs.length+' of 8 cities'+(bs.length?': '+bs.map(function(b){return b.name||'(no name)';}).join(', '):'');}
     else if(isCity){var over=globesOver(selected);if(over.length)gi=' · boosted by the globe of '+over.map(function(o){return o.name||'(no name)';}).join(', ');}
-    $('selInfo').textContent='In-game X:'+g.x+' Y:'+g.y+(isCity?' · march to Bear Trap '+(t.length?t.map(function(x){return x+'s';}).join(' / '):'–'):'')+gi;}
+    $('selInfo').textContent='In-game X:'+g.x+' Y:'+g.y+(isCity&&!actual?' · march to Bear Trap '+(t.length?t.map(function(x){return x+'s';}).join(' / '):'–'):'')+gi;}
   else $('selCard').hidden=true;
-  $('meta').textContent=cities.length+' cities · '+(actual?'FOX HQ':'anchor')+' X:'+anchor.x+' Y:'+anchor.y+(cloud&&cloud.msg?' · '+cloud.msg:'');renderAlliances();renderGen();}
+  var hq=actual&&ents.find(function(e){return e.type==='hq';}),origin=hq?gameCoord(hq):anchor;
+  $('meta').textContent=cities.length+(cities.length===1?' city · ':' cities · ')+(actual?'FOX HQ':'anchor')+' X:'+origin.x+' Y:'+origin.y+(cloud&&cloud.msg?' · '+cloud.msg:'');renderAlliances();if(!actual)renderGen();}
 /* Alliances card, toolbar picker, selection picker and legend. Rebuilt only when the alliances or their
    counts change, so a field being typed in is never replaced under the cursor. */
 function alOptions(){return ALS.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.tag+(a.name?' · '+a.name:''))+'</option>';}).join('');}
 function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,hq:0,city:0};});
   ents.forEach(function(e){var id=e.type==='city'?cityAl(e):hasAl(e.type)?alOf(e):null;if(id&&cnt[id])cnt[id][e.type]++;});
   var sig=JSON.stringify([ALS,cnt]);if($('alList').dataset.sig===sig){if($('alPick').value!==curAl)$('alPick').value=curAl;return;}$('alList').dataset.sig=sig;
-  $('alList').innerHTML=ALS.map(function(a){var c=cnt[a.id],used=c.flag+c.hq+c.city;
+  if(actual)$('alList').innerHTML=ALS.map(function(a){return '<span style="border-left:4px solid '+a.color+';padding:2px 8px">'+esc(a.tag)+'</span>';}).join('');
+  else $('alList').innerHTML=ALS.map(function(a){var c=cnt[a.id],used=c.flag+c.hq+c.city;
     return '<div class="alrow" data-id="'+esc(a.id)+'"><input type="color" class="alCol" value="'+esc(a.color)+'" aria-label="'+esc(a.tag)+' colour"><input type="text" class="alTag" maxlength="4" value="'+esc(a.tag)+'" aria-label="'+esc(a.tag)+' tag"><input type="text" class="alName" maxlength="30" value="'+esc(a.name||'')+'" placeholder="Alliance name" aria-label="'+esc(a.tag)+' name">'
       +'<button type="button" class="btn alDel" aria-label="Remove '+esc(a.tag)+'" title="'+(used||ALS.length<2?'Only an unused alliance can be removed':'Remove '+esc(a.tag))+'"'+(used||ALS.length<2?' disabled':'')+'>✕</button>'
       +'<div class="alcnt">'+c.flag+' flag'+(c.flag===1?'':'s')+(c.hq?' · '+c.hq+' HQ':'')+' · '+c.city+' cit'+(c.city===1?'y':'ies')+'</div></div>';}).join('');
@@ -487,7 +522,7 @@ function renderAlliances(){var cnt={};ALS.forEach(function(a){cnt[a.id]={flag:0,
   paintLocks();}
 /* Every city carries a unique number (num). New, pasted or imported cities get the next free one;
    "Renumber cities" redoes them in order: FOX then NGT, each from the closest to its own trap. */
-function ensureNums(){var seen={},max=0;ents.forEach(function(e){if(e.type==='city'&&e.num>max)max=e.num;});
+function ensureNums(){if(actual)return;var seen={},max=0;ents.forEach(function(e){if(e.type==='city'&&e.num>max)max=e.num;});
   ents.forEach(function(e){if(e.type!=='city')return;if(!(e.num>0)||seen[e.num])e.num=++max;seen[e.num]=1;});
   /* No two cities share a name: placeholder names become "City <number>", and a repeated name gets " #<number>". */
   var used={};ents.forEach(function(e){if(e.type!=='city')return;var nm=(e.name||'').trim();
@@ -502,17 +537,17 @@ function refresh(){ensureAlliances();ensureNums();draw();panel();save();}
 function hit(gx,gy){for(var i=ents.length-1;i>=0;i--){var e=ents[i];if(gx>=e.x&&gx<e.x+e.w&&gy>=e.y&&gy<e.y+e.w)return e;}return null;}
 var pointers=new Map(),drag=null,pinch=null;
 function local(ev){var r=cv.getBoundingClientRect();return {x:ev.clientX-r.left,y:ev.clientY-r.top};}
-cv.addEventListener('pointerdown',function(ev){cv.setPointerCapture(ev.pointerId);var p=local(ev);pointers.set(ev.pointerId,p);
-  if(pointers.size===2){var ps=[...pointers.values()];pinch={d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),s:view.s};drag=null;return;}
+cv.addEventListener('pointerdown',function(ev){if(editing&&!pointers.size&&!applyFields())return;cv.setPointerCapture(ev.pointerId);var p=local(ev);pointers.set(ev.pointerId,p);
+  if(pointers.size===2){if(editing&&drag&&drag.moved){pushHistory(drag.snap);refresh();}var ps=[...pointers.values()];pinch={d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y),s:view.s};drag=null;return;}
   var g=toGrid(p.x,p.y),gx=Math.floor(g.x),gy=Math.floor(g.y),e=hit(g.x,g.y);
-  if(actual){
+  if(actual&&!editing){
     selected=e||null;drag={pan:true,sx:p.x,sy:p.y,ox:view.ox,oy:view.oy};
     var pos=e&&gameCoord(e);
     $('hint').textContent=e?(e.name||nameOf(e))+'  X:'+pos.x+' Y:'+pos.y:'Drag to pan. Scroll or pinch to zoom.';
     draw();return;
   }
   if(pasting){lastGrid={x:gx,y:gy};placePaste(pasteBase(lastGrid),false);draw();return;}
-  if(tool==='delete'){if(e&&isLocked(e)){$('hint').textContent=lockName(kindOf(e))+' are locked. Unlock them in the toolbar to delete one.';return;}if(e){pushHistory();ents.splice(ents.indexOf(e),1);if(selected===e)selected=null;refresh();}return;}
+  if(tool==='delete'){if(editing){if(e)deleteActual([e]);return;}if(e&&isLocked(e)){$('hint').textContent=lockName(kindOf(e))+' are locked. Unlock them in the toolbar to delete one.';return;}if(e){pushHistory();ents.splice(ents.indexOf(e),1);if(selected===e)selected=null;refresh();}return;}
   /* Ctrl (Cmd on Mac) + click adds or removes one element; Ctrl + drag on empty ground adds a box to the selection. */
   if((ev.ctrlKey||ev.metaKey)&&(tool==='select'||tool==='area')){
     if(e){if(isLocked(e)){$('hint').textContent=lockName(kindOf(e))+' are locked and cannot be selected.';return;}
@@ -527,8 +562,9 @@ cv.addEventListener('pointerdown',function(ev){cv.setPointerCapture(ev.pointerId
     refresh();return;}
   if(tool!=='select'){var tt=toolType(tool),w=SIZE[tt],o={type:tt,x:gx-Math.floor((w-1)/2),y:gy-Math.floor((w-1)/2),w:w};if(hasAl(tt))o.al=toolAl(tool);
     if(!inMap(o)||overlaps(o)){$('hint').textContent='That spot is taken or outside the state map.';return;}
-    if(tool==='city'){var n=ents.filter(function(x){return x.type==='city';}).length+1;o.name='City '+n;}
-    pushHistory();ents.push(o);selected=o.type==='city'?o:null;refresh();return;}
+    if(tool==='city'){var n=ents.filter(function(x){return x.type==='city';}).length+1;o.name=editing?nextCityName(n):'City '+n;}
+    pushHistory();ents.push(o);selected=editing||o.type==='city'?o:null;multi=[];refresh();return;}
+  if(editing)multi=[];
   if(e&&isLocked(e)){selected=e;drag={pan:true,sx:p.x,sy:p.y,ox:view.ox,oy:view.oy};}
   else if(e){selected=e;drag={e:e,start:{x:e.x,y:e.y},off:{x:g.x-e.x,y:g.y-e.y},moved:false,snap:snapshot()};}
   else{selected=null;drag={pan:true,sx:p.x,sy:p.y,ox:view.ox,oy:view.oy};}
@@ -554,7 +590,7 @@ function endPointer(ev){pointers.delete(ev.pointerId);if(pointers.size<2)pinch=n
     multi=drag.add?multi.concat(boxed.filter(function(e){return multi.indexOf(e)<0;})):boxed;
     selected=multi.length===1?multi[0]:null;drag=null;refresh();
     $('hint').textContent=multi.length?multi.length+' element'+(multi.length>1?'s':'')+' selected. Drag one of them to move them all, press Delete to remove them, Esc to clear.':'Nothing selected. Drag a box around the elements you want (locked ones are left out).';return;}
-  if(drag&&drag.group){if(drag.moved){history.push(drag.snap);if(history.length>60)history.shift();}drag=null;refresh();return;}if(drag&&drag.e&&drag.moved){history.push(drag.snap);if(history.length>60)history.shift();refresh();}if(pointers.size===0)drag=null;}
+  if(drag&&drag.group){if(drag.moved){pushHistory(drag.snap);}drag=null;refresh();return;}if(drag&&drag.e&&drag.moved){pushHistory(drag.snap);refresh();}if(pointers.size===0)drag=null;}
 cv.addEventListener('pointerup',endPointer);cv.addEventListener('pointercancel',endPointer);
 cv.addEventListener('pointerleave',function(){if(ghost){ghost=null;draw();}if(pasting){lastGrid=null;draw();}});
 function zoomAt(x,y,f){var g=toGrid(x,y);view.s=Math.max(.35,Math.min(60,view.s*f));var s=toScreen(g.x,g.y);view.ox+=x-s.x;view.oy+=y-s.y;draw();}
@@ -564,10 +600,17 @@ $('zout').onclick=function(){var r=wrap.getBoundingClientRect();zoomAt(r.width/2
 $('zfit').onclick=fit;
 $('rotL').onclick=function(){rotateView(-45);};$('rotR').onclick=function(){rotateView(45);};
 [].forEach.call(document.querySelectorAll('[data-tool]'),function(b){b.onclick=function(){tool=b.dataset.tool;ghost=null;draw();[].forEach.call(document.querySelectorAll('[data-tool]'),function(x){x.setAttribute('aria-pressed',String(x===b));});
-  if(tool!=='area'&&tool!=='select'){multi=[];}
+  if(tool!=='area'&&tool!=='select'){multi=[];if(editing)updateEditor();}
   $('hint').textContent=tool==='area'?'Drag a box around several elements, then drag one of them to move them all. Ctrl+click adds or removes one. Locked elements are left out.':tool==='select'?'Drag a city to move it. Drag empty ground to pan. Shift+drag to select several. Scroll or pinch to zoom.':tool==='delete'?'Tap anything on the map to remove it.':'Tap the map to place it. Moving stays available with Move.';};});
-$('undo').onclick=function(){var s=history.pop();if(!s)return;var o=JSON.parse(s);ents=o.ents;anchor=o.anchor;if(o.alliances)ALS=o.alliances;selected=null;refresh();};
-$('search').oninput=function(){query=this.value;panel();};
+function restoreEdit(s){var o=JSON.parse(s);ents=o.ents;anchor=o.anchor;ALS=o.alliances;selected=null;multi=[];pasting=false;ghost=null;refresh();}
+$('undo').onclick=function(){if(history.length){if(editing)redo.push(snapshot());restoreEdit(history.pop());}};
+$('redo').onclick=function(){if(editing&&redo.length){history.push(snapshot());restoreEdit(redo.pop());}};
+$('search').oninput=function(){
+  query=this.value;
+  var fields=editing&&hasFieldEdits()?[$('selName').value,$('selX').value,$('selY').value]:null;
+  panel();
+  if(fields){$('selName').value=fields[0];$('selX').value=fields[1];$('selY').value=fields[2];}
+};
 $('coordsToggle').onclick=function(){showCoords=!showCoords;this.setAttribute('aria-pressed',String(showCoords));if(showCoords&&view.s<13){var r=wrap.getBoundingClientRect();zoomAt(r.width/2,r.height/2,13/view.s);}draw();};
 $('clearAll').onclick=function(){var b=this;if(!clearArmed){b.textContent='Tap again to clear';clearArmed=setTimeout(function(){clearArmed=null;b.textContent='Clear all';},4000);return;}
   clearTimeout(clearArmed);clearArmed=null;b.textContent='Clear all';pushHistory();var kept=ents.filter(isLocked);ents=kept;selected=null;refresh();
@@ -580,13 +623,14 @@ $('clearCities').onclick=function(){var b=this,n=ents.filter(function(e){return 
 var LOCKSVG={on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg>'};
 function paintLocks(){[].forEach.call(document.querySelectorAll('[data-lock]'),function(b){var k=lockKey(b.dataset.lock),on=!!locks[k];b.setAttribute('aria-pressed',String(on));b.innerHTML=on?LOCKSVG.on:LOCKSVG.off;b.title=(on?'Unlock ':'Lock ')+lockName(k);});}
-[].forEach.call(document.querySelectorAll('[data-lock]'),function(b){b.onclick=function(){var k=lockKey(b.dataset.lock);locks[k]=!locks[k];try{localStorage.setItem(LOCKKEY,JSON.stringify(locks));}catch(e){}cloudSave();paintLocks();
+[].forEach.call(document.querySelectorAll('[data-lock]'),function(b){b.onclick=function(){if(editing&&!applyFields())return;var k=lockKey(b.dataset.lock);locks[k]=!locks[k];if(!actual)try{localStorage.setItem(LOCKKEY,JSON.stringify(locks));}catch(e){}cloudSave();paintLocks();
+  if(editing){multi=multi.filter(function(e){return !isLocked(e);});$('selDelete').disabled=!selected||selected.type==='hq'||isLocked(selected);updateEditor();}
   $('hint').textContent=lockName(k)+(locks[k]?' are locked: they stay put and cannot be deleted.':' are unlocked.');draw();};});
 paintLocks();
 /* Alliance picked in the toolbar: new flags and HQs belong to it, and the flag/HQ locks act on it. */
 $('alPick').onchange=function(){curAl=this.value;this.style.borderLeftColor=alColor(curAl);paintLocks();ghost=null;draw();
-  $('hint').textContent='New flags and HQs now belong to '+alTag(curAl)+'.';};
-$('selAl').onchange=function(){if(!selected||!hasAl(selected.type)||alOf(selected)===this.value)return;pushHistory();selected.al=this.value;refresh();};
+  $('hint').textContent=(actual?'New cities and flags belong to ':'New flags and HQs now belong to ')+alTag(curAl)+'.';};
+$('selAl').onchange=function(){var id=this.value;if(editing&&selected&&isLocked(selected)){this.value=alOf(selected);$('selInfo').textContent='Unlock this object before changing its alliance.';return;}if(editing&&!applyFields()){this.value=alOf(selected);return;}if(!selected||!hasAl(selected.type)||actual&&selected.type==='hq'||alOf(selected)===id)return;pushHistory();selected.al=id;refresh();};
 function alRow(el){var r=el.closest('.alrow');return r?alById(r.dataset.id):null;}
 function cleanTag(v){return String(v||'').replace(/[^\p{L}\p{N}]/gu,'').toUpperCase().slice(0,4);}
 $('alList').addEventListener('input',function(ev){if(!ev.target.classList.contains('alCol'))return;var a=alRow(ev.target);if(!a)return;a.color=ev.target.value;if(a.id===curAl)$('alPick').style.borderLeftColor=a.color;draw();});
@@ -598,19 +642,20 @@ $('alList').addEventListener('change',function(ev){var t=ev.target,a=alRow(t);if
     pushHistory();a.tag=v;refresh();$('alMsg').textContent='Renamed: its flags and HQ now show '+v+'.';}});
 $('alList').addEventListener('click',function(ev){var b=ev.target.closest('.alDel');if(!b||b.disabled)return;var a=alRow(b);if(!a)return;
   pushHistory();ALS=ALS.filter(function(x){return x!==a;});delete locks['flag-'+a.id];delete locks['hq-'+a.id];refresh();$('alMsg').textContent=a.tag+' removed. Undo brings it back.';});
-$('alAdd').onclick=function(){var tag=cleanTag($('alNewTag').value),name=$('alNewName').value.trim();
+$('alAdd').onclick=function(){if(editing&&!applyFields())return;var tag=actual?$('alNewTag').value.trim():cleanTag($('alNewTag').value),name=$('alNewName').value.trim();
+  if(actual&&!validTag(tag)){$('alMsg').textContent='Use 1 to 4 letters or digits, or ? for an unknown alliance.';return;}
   if(!tag){$('alMsg').textContent='Type the alliance tag first (up to 4 letters).';$('alNewTag').focus();return;}
   if(ALS.some(function(a){return a.tag===tag;})){$('alMsg').textContent=tag+' is already in the list.';return;}
   pushHistory();var a={id:'a'+Date.now().toString(36),tag:tag,name:name,color:nextColor()};ALS.push(a);curAl=a.id;$('alNewTag').value='';$('alNewName').value='';refresh();
-  $('alMsg').textContent=tag+' added and picked in the toolbar: place its flags with + Flag.';};
+  $('alMsg').textContent=actual?tag+' is ready. Choose it on a city or flag to save the tag.':tag+' added and picked in the toolbar: place its flags with + Flag.';};
 $('alNewTag').onkeydown=$('alNewName').onkeydown=function(ev){if(ev.key==='Enter')$('alAdd').click();};
-$('list').onclick=function(ev){var li=ev.target.closest('.li');if(!li)return;selected=ents[+li.dataset.i];var r=wrap.getBoundingClientRect(),c=toScreen(selected.x+1,selected.y+1);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;if(view.s<18){view.s=18;c=toScreen(selected.x+1,selected.y+1);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;}refresh();};
+$('list').onclick=function(ev){var li=ev.target.closest('.li');if(!li||editing&&!applyFields())return;selected=ents[+li.dataset.i];multi=[];var r=wrap.getBoundingClientRect(),c=toScreen(selected.x+1,selected.y+1);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;if(view.s<18){view.s=18;c=toScreen(selected.x+1,selected.y+1);view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;}refresh();if(editing)$('selCard').scrollIntoView({block:'nearest'});};
 $('list').onkeydown=function(ev){if(ev.key==='Enter'){var li=ev.target.closest('.li');if(li)li.click();}};
-function rename(){if(!selected)return;var v=$('selName').value.trim();if(!v||v===selected.name)return;pushHistory();selected.name=v;refresh();}
+function rename(){if(editing)return applyFields();if(!selected)return;var v=$('selName').value.trim();if(!v||v===selected.name)return;pushHistory();selected.name=v;refresh();}
 /* In-game X = anchorX - (y + w - 1) and Y = anchorY - (x + w - 1), so the grid position comes straight back from the typed coordinates. */
-function moveTo(){if(!selected)return;var X=Number($('selX').value),Y=Number($('selY').value),info=$('selInfo');
+function moveTo(){if(editing)return applyFields();if(!selected)return;var X=Number($('selX').value),Y=Number($('selY').value),info=$('selInfo');
   if(isLocked(selected)){info.textContent=lockName(kindOf(selected))+' are locked. Unlock them in the toolbar to move one.';return;}
-  if(!Number.isInteger(X)||!Number.isInteger(Y)||X<0||Y<0||X>1200||Y>1200){info.textContent='Type whole numbers between 0 and 1200 for X and Y.';return;}
+  if(!$('selX').value||!$('selY').value||!Number.isInteger(X)||!Number.isInteger(Y)||X<0||Y<0||X>1200||Y>1200){info.textContent='Type whole numbers between 0 and 1200 for X and Y.';return;}
   var w=selected.w,nx=anchor.y-Y-(w-1),ny=anchor.x-X-(w-1),cand={x:nx,y:ny,w:w};
   if(!inMap(cand)){info.textContent='X:'+X+' Y:'+Y+' does not leave room for this element inside the state map (0 to 1200).';return;}
   if(overlaps(cand,selected)){info.textContent='Something already stands at X:'+X+' Y:'+Y+'. Move it first.';return;}
@@ -644,7 +689,7 @@ $('reset').onclick=function(){pushHistory();ents=startMap();anchor={x:ANCHOR_DEF
    (no gaps between cities), then anywhere still free. When the next spot is not covered, a banner is added
    where it covers the most free ground near that trap, joined to its own territory and never touching the
    other alliance's. */
-var genCounts={};try{genCounts=cleanGen(JSON.parse(localStorage.getItem('fox-layout-gen'+SFX)||'{}'));}catch(e){genCounts={};}
+var genCounts={};if(!actual)try{genCounts=cleanGen(JSON.parse(localStorage.getItem('fox-layout-gen'+SFX)||'{}'));}catch(e){genCounts={};}
 function trapKey(t){return t.x+','+t.y;}
 function trapCount(t){var v=genCounts[trapKey(t)];return v==null?30:v;}
 function trapAlliance(t){var m=mostCover(t);if(m.n)return m.id;
@@ -786,7 +831,7 @@ $('importBtn').onclick=function(){var v=$('importBox').value.trim();if(!v){$('im
 /* Copy / paste inside the map. The pasted group keeps its shape; its top-left corner goes under the mouse
    (or next to the original) and slides to the nearest free spot. Pasted cities get new "City N" names. */
 var clip=[];
-function copySel(){var src=multi.length?multi:(selected?[selected]:[]);if(!src.length){$('hint').textContent='Select something first, then copy it.';return;}
+function copySel(){if(editing&&!applyFields())return;var src=multi.length?multi:(selected?[selected]:[]);if(editing)src=src.filter(function(e){return e.type!=='hq';});if(!src.length){$('hint').textContent='Select something first, then copy it.';return;}
   var mx=Math.min.apply(null,src.map(function(e){return e.x;})),my=Math.min.apply(null,src.map(function(e){return e.y;}));
   clip=src.map(function(e){return {type:e.type,dx:e.x-mx,dy:e.y-my,w:e.w,al:e.al,name:e.name,globe:e.globe};});clip.origin={x:mx,y:my};
   $('hint').textContent=clip.length+' element'+(clip.length>1?'s':'')+' copied. Point at the map and press Ctrl+V (or Paste).';}
@@ -796,22 +841,24 @@ function clipFits(bx,by){return clip.every(function(c){var o={x:bx+c.dx,y:by+c.d
 function pasteBase(cell){var w=Math.max.apply(null,clip.map(function(c){return c.dx+c.w;})),h=Math.max.apply(null,clip.map(function(c){return c.dy+c.w;}));return {x:cell.x-Math.floor((w-1)/2),y:cell.y-Math.floor((h-1)/2)};}
 function drawPaste(){if(!pasting||!lastGrid)return;var b=pasteBase(lastGrid),ok=clipFits(b.x,b.y);ctx.save();ctx.setLineDash([5,3]);ctx.lineWidth=2;
   clip.forEach(function(c){poly(b.x+c.dx,b.y+c.dy,c.w);ctx.fillStyle=ok?'rgba(53,222,160,.22)':'rgba(255,89,70,.22)';ctx.fill();ctx.strokeStyle=ok?'#35DEA0':'#FF5946';ctx.stroke();});ctx.restore();}
-function pasteSel(){if(!clip.length){$('hint').textContent='Nothing copied yet.';return;}
+function pasteSel(){if(editing&&!applyFields())return;if(!clip.length){$('hint').textContent='Nothing copied yet.';return;}
   pasting=true;ghost=null;$('hint').textContent='Move the mouse to place the copy, then click. Esc cancels.';
   if(!lastGrid||!window.matchMedia('(hover:hover)').matches){placePaste({x:clip.origin.x+2,y:clip.origin.y+2},true);return;}draw();}
 function placePaste(base,search){var spot=clipFits(base.x,base.y)?base:null;
   if(!spot&&search){for(var r=1;r<=25&&!spot;r++)for(var dx=-r;dx<=r&&!spot;dx++)for(var dy=-r;dy<=r&&!spot;dy++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(clipFits(base.x+dx,base.y+dy))spot={x:base.x+dx,y:base.y+dy};}}
   if(!spot){$('hint').textContent='The copy does not fit there (red). Move it to free ground and click again, or press Esc.';return;}
-  pasting=false;pushHistory();var n=ents.filter(function(e){return e.type==='city';}).length,added=clip.map(function(c){var e={type:c.type,x:spot.x+c.dx,y:spot.y+c.dy,w:c.w};if(c.al)e.al=c.al;if(c.type==='city'){e.name='City '+(++n);if(c.globe)e.globe=true;}return e;});
+  pasting=false;pushHistory();var used=new Set(ents.filter(function(e){return e.type==='city';}).map(function(e){return e.name.toLowerCase();})),n=ents.filter(function(e){return e.type==='city';}).length,added=clip.map(function(c){var e={type:c.type,x:spot.x+c.dx,y:spot.y+c.dy,w:c.w};if(c.al)e.al=c.al;if(c.type==='city'){e.name=editing?nextCityName(++n,used):'City '+(++n);if(c.globe)e.globe=true;}return e;});
   ents=ents.concat(added);multi=added;selected=added.length===1?added[0]:null;refresh();
   $('hint').textContent=added.length+' element'+(added.length>1?'s':'')+' pasted and selected. Drag one to move the group.';}
 $('renumBtn').onclick=function(){pushHistory();renumber();refresh();$('hint').textContent='Cities renumbered 1 to '+ents.filter(function(e){return e.type==='city';}).length+'. Undo restores the previous numbers.';};
 $('copyBtn').onclick=copySel;$('pasteBtn').onclick=pasteSel;
-document.addEventListener('keydown',function(ev){if(actual)return;var t=ev.target&&ev.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+document.addEventListener('keydown',function(ev){if(actual&&(!editing||savingMap))return;var t=ev.target&&ev.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;
+  if(editing&&(ev.ctrlKey||ev.metaKey)&&['z','y'].includes(ev.key.toLowerCase())){ev.preventDefault();$(ev.shiftKey||ev.key.toLowerCase()==='y'?'redo':'undo').click();return;}
+  if(editing&&(ev.key==='Delete'||ev.key==='Backspace')){ev.preventDefault();deleteActual(multi.length?multi:selected?[selected]:[]);return;}
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='c'||ev.key==='C')){ev.preventDefault();copySel();return;}
   if((ev.ctrlKey||ev.metaKey)&&(ev.key==='v'||ev.key==='V')){ev.preventDefault();pasteSel();return;}
   if(ev.key==='Escape'&&pasting){pasting=false;draw();$('hint').textContent='Paste cancelled. The copy is still available.';return;}
-  if(ev.key==='Escape'&&multi.length){multi=[];draw();$('hint').textContent='Selection cleared.';}
+  if(ev.key==='Escape'&&multi.length){multi=[];if(editing)updateEditor();draw();$('hint').textContent='Selection cleared.';}
   if((ev.key==='Delete'||ev.key==='Backspace')&&multi.length){ev.preventDefault();var del=multi.filter(function(e){return !isLocked(e);});if(!del.length)return;pushHistory();ents=ents.filter(function(e){return del.indexOf(e)<0;});multi=[];selected=null;refresh();$('hint').textContent=del.length+' elements removed. Undo brings them back.';}});
 window.addEventListener('resize',resize);
 /* Redraw at the new pixel size whenever the map box changes size, so the canvas is never stretched. */
@@ -839,51 +886,177 @@ if(cloud.store){cloud.msg='loading from your account…';panel();
     else{cloud.ready=true;cloudSave();}},
     function(e){cloud.msg='account copy unavailable, using this browser\'s copy';panel();});}
 
-/* A snapshot has its own frame, separate from the editable account plan.
-   The game labels the last tile of each footprint and swaps axes. */
+/* The grid origin stays fixed while the HQ moves. Other objects keep their game coordinates. */
+function validTag(tag){return typeof tag==='string'&&/^(?:[\p{L}\p{N}]{1,4}|\?)$/u.test(tag);}
+function validName(name){return typeof name==='string'&&name.trim()===name&&name.length>0&&Array.from(name).length<=80&&!/[\u0000-\u001f\u007f-\u009f]/.test(name);}
+function nextCityName(n,used){
+  used=used||new Set(ents.filter(function(e){return e.type==='city';}).map(function(e){return e.name.toLowerCase();}));
+  while(used.has('city '+n))n++;
+  used.add('city '+n);
+  return 'City '+n;
+}
+function deleteActual(items){
+  var remove=items.filter(function(e){return e.type!=='hq'&&!isLocked(e);});
+  if(!remove.length){$('hint').textContent='The FOX HQ and locked elements stay on the map.';return;}
+  pushHistory();ents=ents.filter(function(e){return !remove.includes(e);});
+  selected=null;multi=[];refresh();
+}
+function actualData(){
+  var data={hq:null,cities:[],flags:[]};
+  ents.forEach(function(e){
+    var p=gameCoord(e);
+    if(e.type==='hq'){data.hq=p;return;}
+    p.tag=alTag(alOf(e));
+    if(e.type==='city'){p.name=e.name;data.cities.push(p);}
+    else data.flags.push(p);
+  });
+  return data;
+}
+function hasFieldEdits(){
+  if(!selected||!ents.includes(selected))return false;
+  var p=gameCoord(selected);
+  return selected.type==='city'&&$('selName').value.trim()!==selected.name||
+    $('selX').value!==String(p.x)||$('selY').value!==String(p.y);
+}
+function applyFields(){
+  if(!hasFieldEdits())return true;
+  var name=$('selName').value.trim(),x=$('selX').valueAsNumber,y=$('selY').valueAsNumber,w=selected.w;
+  var next={x:anchor.y-y-w+1,y:anchor.x-x-w+1,w:w},info=$('selInfo');
+  var moved=selected.x!==next.x||selected.y!==next.y;
+  if(selected.type==='city'&&(!validName(name)||ents.some(function(e){
+    return e!==selected&&e.type==='city'&&e.name.toLowerCase()===name.toLowerCase();
+  }))){info.textContent='Use a unique player name of 1 to 80 characters.';return false;}
+  if(!Number.isInteger(x)||!Number.isInteger(y)||!inMap(next)){
+    info.textContent='Enter whole coordinates that fit within the map (0 to 1200).';return false;}
+  if(isLocked(selected)){info.textContent='Unlock this object before editing it.';return false;}
+  if(moved&&overlaps(next,selected)){info.textContent='This position overlaps another object. Choose a free position.';return false;}
+  pushHistory();
+  if(selected.type==='city')selected.name=name;
+  selected.x=next.x;selected.y=next.y;
+  $('selX').value=x;$('selY').value=y;
+  if(moved){
+    var r=wrap.getBoundingClientRect(),c=toScreen(next.x+w/2,next.y+w/2);
+    view.ox+=r.width/2-c.x;view.oy+=r.height/2-c.y;
+  }
+  refresh();return true;
+}
+function hasEdits(){
+  return editing&&!!baseMap&&(savingMap||hasFieldEdits()||JSON.stringify(actualData())!==baseContent);
+}
+function updateEditor(message){
+  var dirty=hasEdits();
+  var locked=!!selected&&isLocked(selected);
+  ['selName','selX','selY','selSave','selMove','selAl'].forEach(function(id){$(id).disabled=locked;});
+  $('deleteGroup').hidden=multi.length<2;
+  $('deleteGroup').disabled=!multi.some(function(e){return e.type!=='hq'&&!isLocked(e);});
+  $('deleteGroup').textContent='Delete selection ('+multi.filter(function(e){return e.type!=='hq'&&!isLocked(e);}).length+')';
+  $('actualSave').disabled=!dirty||savingMap||!!waitingMap;
+  $('actualRevert').disabled=savingMap||(!dirty&&!waitingMap);
+  $('undo').disabled=savingMap||!history.length;
+  $('redo').disabled=savingMap||!redo.length;
+  $('actualStatus').classList.toggle('warn',!!waitingMap||dirty&&!savingMap);
+  $('actualStatus').textContent=savingMap?'Saving changes…':waitingMap?
+    'A newer map is available. Your edits are still here. Revert to load the latest map.':
+    message||(dirty?'Unsaved changes':'Changes apply to the private Companion map.');
+}
+function readActual(data){
+  if(!data||!Number.isSafeInteger(data.revision)||!Array.isArray(data.cities)||!Array.isArray(data.flags))return null;
+  var origin=baseMap?anchor:data.hq;
+  var seen=new Set(),names=new Set(),next=[],alliances=new Map([['FOX',mkAl('fox')]]);
+  function alliance(tag){
+    if(!alliances.has(tag)){
+      var id=tag==='NGT'?'ngt':'scan'+alliances.size;
+      var color=tag==='?'?'#8D99A6':tag==='NGT'?ALDEF.ngt.color:PALETTE[(alliances.size-1)%PALETTE.length];
+      alliances.set(tag,{id:id,tag:tag,name:'',color:color});
+    }
+    return alliances.get(tag).id;
+  }
+  function add(type,p){
+    var w=SIZE[type];
+    if(!p||![p.x,p.y].every(function(n){return Number.isInteger(n)&&n>=0&&n+w<=1201;}))return false;
+    var tag=type==='hq'||p.tag===undefined?'FOX':p.tag;
+    if(!validTag(tag))return false;
+    var e={type:type,w:w,al:alliance(tag),x:origin.y-p.y-w+1,y:origin.x-p.x-w+1};
+    if(type==='city'){
+      if(!validName(p.name)||names.has(p.name.toLowerCase()))return false;
+      e.name=p.name;names.add(e.name.toLowerCase());
+    }
+    for(var x=e.x;x<e.x+w;x++)for(var y=e.y;y<e.y+w;y++){
+      var tile=x+','+y;
+      if(seen.has(tile))return false;
+      seen.add(tile);
+    }
+    next.push(e);return true;
+  }
+  if(!add('hq',data.hq)||!data.cities.every(function(p){return add('city',p);})||
+     !data.flags.every(function(p){return add('flag',p);}))return null;
+  return {ents:next,alliances:Array.from(alliances.values()),anchor:{x:origin.x,y:origin.y}};
+}
+function applyActual(data,parsed){
+  var first=!baseMap;
+  baseMap=data;waitingMap=null;
+  ents=parsed.ents;ALS=parsed.alliances;anchor=parsed.anchor;
+  history=[];redo=[];selected=null;multi=[];clip=[];pasting=false;ghost=null;drag=null;locks={};curAl='fox';
+  baseContent=JSON.stringify(actualData());
+  $('alList').dataset.sig='';
+  refresh();
+  if(first)fit();
+}
 if(actual){
-  $('hint').textContent='Drag to pan. Scroll or pinch to zoom.';
+  $('hint').textContent=editing?'Drag to move. Select an object to edit its details.':'Drag to pan. Scroll or pinch to zoom.';
   $('copyCode').closest('section').querySelector('h2').textContent='Export';
   $('shareMsg').textContent='';
+  $('coordsToggle').setAttribute('aria-pressed','true');
   document.querySelector('h1').textContent='FOX Companion';
-  var revision=null;
+  window.hasFoxMapEdits=hasEdits;
   window.showFoxMap=function(data){
-    if(!data||!Number.isSafeInteger(data.revision)||!Array.isArray(data.cities)||!Array.isArray(data.flags))return false;
-    if(revision!==null&&data.revision<=revision)return true;
-    var seen=new Set(),next=[],alliances=new Map([['FOX',mkAl('fox')]]);
-    function alliance(tag){
-      if(!alliances.has(tag)){
-        var id=tag==='NGT'?'ngt':'scan'+alliances.size;
-        var color=tag==='?'?'#8D99A6':tag==='NGT'?ALDEF.ngt.color:PALETTE[(alliances.size-1)%PALETTE.length];
-        alliances.set(tag,{id:id,tag:tag,name:'',color:color});
-      }
-      return alliances.get(tag).id;
+    if(baseMap&&data&&Number.isSafeInteger(data.revision)&&data.revision<=baseMap.revision)return true;
+    var parsed=readActual(data);
+    if(!parsed)return false;
+    if(hasEdits()||drag){
+      if(!waitingMap||waitingMap.revision<data.revision)waitingMap=data;
+      updateEditor();return true;
     }
-    function add(type,p){
-      var w=SIZE[type];
-      if(!p||![p.x,p.y].every(function(n){return Number.isInteger(n)&&n>=0&&n+w<=1201;}))return false;
-      var tag=type==='hq'||p.tag===undefined?'FOX':p.tag;
-      if(typeof tag!=='string'||!/^(?:[\p{L}\p{N}]{1,4}|\?)$/u.test(tag))return false;
-      var e={type:type,w:w,al:alliance(tag),x:data.hq.y-p.y-w+1,y:data.hq.x-p.x-w+1};
-      if(type==='city'){
-        if(typeof p.name!=='string'||!p.name.trim())return false;
-        e.name=p.name.trim();
-      }
-      for(var x=e.x;x<e.x+w;x++)for(var y=e.y;y<e.y+w;y++){
-        var tile=x+','+y;
-        if(seen.has(tile))return false;
-        seen.add(tile);
-      }
-      next.push(e);return true;
-    }
-    if(!add('hq',data.hq)||!data.cities.every(function(p){return add('city',p);})||
-       !data.flags.every(function(p){return add('flag',p);}))return false;
-    ALS=Array.from(alliances.values());
-    anchor={x:data.hq.x,y:data.hq.y};ents=next;selected=null;revision=data.revision;
-    $('hint').textContent='Drag to pan. Scroll or pinch to zoom.';
-    ensureNums();panel();fit();return true;
+    applyActual(data,parsed);return true;
   };
 }
+if(editing){
+  $('selName').removeAttribute('maxlength');
+  $('alNewTag').removeAttribute('maxlength');
+  $('alPick').setAttribute('aria-label','Alliance for new cities and flags');
+  $('alPick').title='Alliance for new cities and flags';
+  $('search').placeholder='Find a player, alliance or X:Y…';
+  $('alMsg').textContent='Tags are case-sensitive. Use ? for an unknown alliance. A tag is saved when assigned to a city or flag.';
+  $('deleteGroup').onclick=function(){deleteActual(multi);};
+  $('selDelete').onclick=function(){if(selected)deleteActual([selected]);};
+  ['selName','selX','selY'].forEach(function(id){$(id).oninput=function(){updateEditor();};});
+  $('actualRevert').onclick=function(){
+    if(savingMap||!window.confirm('Discard your edits and reload the latest map?'))return;
+    var data=waitingMap||baseMap;
+    applyActual(data,readActual(data));
+  };
+  $('actualSave').onclick=async function(){
+    if(savingMap||waitingMap||!baseMap)return;
+    if(!applyFields()){updateEditor('Check the selected name and coordinates.');return;}
+    if(!hasEdits()){updateEditor();return;}
+    var change=actualData();
+    if(!readActual(Object.assign({revision:baseMap.revision},change))){
+      updateEditor('Check names, alliances and occupied tiles before saving.');return;
+    }
+    savingMap=true;document.querySelector('.app').inert=true;updateEditor();
+    var message;
+    try{
+      var saved=await actualStore.save(baseMap,change),parsed=readActual(saved);
+      if(!parsed||saved.revision<baseMap.revision)throw Error('The server did not confirm the map. Your edits are still here.');
+      var newer=waitingMap&&waitingMap.revision>saved.revision?waitingMap:null;
+      applyActual(saved,parsed);
+      if(newer)applyActual(newer,readActual(newer));
+      message='Changes saved.';
+    }catch(error){message=error.message||'Could not save the map. Try again.';}
+    finally{savingMap=false;document.querySelector('.app').inert=false;updateEditor(message);}
+  };
+}
+
 })();
 </script>
 </body>

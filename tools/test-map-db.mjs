@@ -1,6 +1,7 @@
 // Run with Node and a local @electric-sql/pglite installation.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import changes from '../actual-map.js';
 const {PGlite} = await import(process.env.PGLITE_MODULE || '@electric-sql/pglite');
 const db = new PGlite();
 const owner = '00000000-0000-4000-8000-000000000001';
@@ -77,6 +78,61 @@ try {
   assert.deepEqual((await read()).flags,saved.flags);
   await sync({hq,cities:[],flags:[],removedCities:[{name:city.name}]});
   assert.deepEqual((await read()).cities,[]);
+  // Run the web editor's payload through the same RPC as a Companion scan.
+  async function saveEdit(before,edited,expected){
+    const patch=changes.batch(before,edited);
+    assert.deepEqual(patch,expected);
+    const receipt=await sync(patch);
+    const stored=await read();
+    assert.equal(stored.revision,receipt.revision);
+    assert.equal(changes.same(stored,edited),true);
+    assert.equal((await sync(patch)).revision,receipt.revision);
+    return stored;
+  }
+  const east={name:'East',x:780,y:490,tag:'fox'};
+  const west={name:'West',x:770,y:490};
+  const oldFlag={x:761,y:471},newFlag={x:775,y:480,tag:'SIN'};
+  const initial=await saveEdit(await read(),{hq,cities:[east,west],flags:[oldFlag,newFlag]},
+    {hq,cities:[east,west],flags:[newFlag],removedCities:[],removedFlags:[]});
+  const reordered={hq,cities:[{...west,tag:'FOX'},east],flags:[newFlag,{...oldFlag,tag:'FOX'}],revision:-1};
+  assert.ok(changes.same(initial,reordered));
+  assert.deepEqual(changes.batch(initial,reordered),{hq,cities:[],flags:[],removedCities:[],removedFlags:[]});
+  const nextHQ={x:756,y:470},renamed={...west,name:'Δ North',x:772,y:493,tag:'?'};
+  const retagged={...newFlag,tag:'sin'},relocated={x:765,y:472};
+  const fineTuned={hq:nextHQ,cities:[east,renamed],flags:[retagged,relocated]};
+  assert.equal(changes.same(initial,fineTuned),false);
+  const edited=await saveEdit(initial,fineTuned,{
+    hq:nextHQ,cities:[renamed],flags:[retagged,relocated],removedCities:[{name:'West'}],removedFlags:[oldFlag]
+  });
+  const swap=[{...east,name:renamed.name},{...renamed,name:east.name}];
+  const swapped=await saveEdit(edited,{...edited,cities:swap},{
+    hq:nextHQ,cities:swap,flags:[],removedCities:[],removedFlags:[]
+  });
+  const lower={...swap[1],name:'east'};
+  await saveEdit(swapped,{hq:nextHQ,cities:[lower],flags:[relocated]},{
+    hq:nextHQ,cities:[lower],flags:[],removedCities:[{name:renamed.name}],removedFlags:[{x:newFlag.x,y:newFlag.y}]
+  });
+  // An unrelated scan arriving during a save must survive the editor's patch.
+  const base=await read(),stranger={name:'Outside',x:805,y:490,tag:'NGT'};
+  const patch=changes.batch(base,{...base,cities:[{...lower,x:740}]});
+  await sync({hq:nextHQ,cities:[stranger],flags:[]});
+  await sync(patch);
+  assert.ok((await read()).cities.some(p=>p.name===stranger.name));
+  for(const invalid of [null,{hq},{cities:[],flags:[]},{hq,cities:null,flags:[]},
+    {...base,cities:[east,{...west,name:'EAST'}]},{...base,flags:[flag,flag]},
+    {...base,cities:[{...east,name:' '} ]},{...base,cities:[{...east,name:'x'.repeat(81)}]},
+    {...base,cities:[{...east,tag:''}]},{...base,cities:[{...east,tag:'<a>'}]},
+    {...base,flags:[{x:east.x+1,y:east.y}],cities:[east]},{...base,hq:{x:1199,y:5}},
+    {...base,flags:[{x:'0',y:0}]},{...base,flags:[{x:2.5,y:0}]}]){
+    assert.throws(()=>changes.batch(base,invalid));
+    assert.throws(()=>changes.batch(invalid,base));
+    assert.equal(changes.same(base,invalid),false);
+  }
+  const many={...base,flags:Array.from({length:501},(_,x)=>({x,y:100}))};
+  assert.throws(()=>changes.batch(base,many),/500/);
+  assert.throws(()=>changes.batch(many,base),/500/);
+  assert.equal(changes.batch(many,{...many,flags:many.flags.slice(1)}).removedFlags.length,1);
+  console.log('Actual map edits, renames, swaps, tags, removals and validation passed.');
   if(process.argv[2]){
     const replay=JSON.parse(readFileSync(process.argv[2],'utf8'));
     await sql('reset role; update fox_map.state set snapshot=null');

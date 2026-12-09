@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {"id": "2026-12-09-mapedit", "date": "2026-12-09", "title": "Edit the actual alliance map", "points": ["The site owner can correct names, alliance tags and positions in Actual map. These edits leave every member’s Planned layout unchanged."]},
   {"id": "2026-12-09-fox-companion-024", "date": "2026-12-09", "title": "FOX Companion 0.24 for Android", "points": ["The site owner can scan overlapping map views and send cities and flags to the Layout Planner in one update. Backpack sync is unchanged."]},
   {"id": "2026-12-09-fox-companion-021", "date": "2026-12-09", "title": "FOX Companion 0.21 for Android", "points": ["Backpack sync is available to every FOX member. Only the site owner can use Map Sync to update HQ, city and flag positions in the Layout Planner."]},
   {"id": "2026-12-09-map", "date": "2026-12-09", "title": "Layout Planner and Fortress rewards", "points": ["Manage your layout and Fortress roster in FOX. Saved plans and member lists are still available. External roster imports have ended."]},
@@ -1961,15 +1962,31 @@ window.FOXLayoutStore={
 function mountLayout(){
   var panel=$('p-layout');
   if(!panel||panel.querySelector('iframe'))return;
-  var url='layout.html?v=20261209-areas',owner=U&&U.id;
+  var url='layout.html?v=20261209-mapedit',owner=U&&U.id;
   function frame(src,title,ready){
     var f=document.createElement('iframe');
     f.className='foundry-frame';f.title=title;
     f.onload=function(){
       var app=f.contentDocument&&f.contentDocument.querySelector('.app');
       if(!app)return;
-      function size(){if(f.clientWidth)f.style.height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';}
-      size();if(window.ResizeObserver)new ResizeObserver(size).observe(app);
+      var queued=false;
+      function size(){
+        if(queued)return;
+        queued=true;
+        requestAnimationFrame(function(){
+          queued=false;
+          if(!f.clientWidth)return;
+          var height=window.matchMedia('(max-width:820px)').matches?(app.scrollHeight+48)+'px':'';
+          if(f.style.height!==height)f.style.height=height;
+        });
+      }
+      size();
+      if(window.ResizeObserver){
+        var observer=new ResizeObserver(size);
+        observer.observe(app);
+        observer.observe(f);
+        f.contentWindow.addEventListener('pagehide',function(){observer.disconnect();},{once:true});
+      }
       if(ready)ready(f);
     };
     f.src=src;panel.appendChild(f);return f;
@@ -1987,7 +2004,17 @@ function mountLayout(){
     buttons[0].setAttribute('aria-pressed',String(showActual));
     buttons[1].setAttribute('aria-pressed',String(!showActual));
   }
-  var preferActual=true;
+  var preferActual=true,saving=false,readId=0;
+  function authorized(){return !stopped&&U&&U.id===owner&&ADMIN;}
+  function dirty(){
+    var editor=actual&&actual.contentWindow;
+    return !!(editor&&editor.hasFoxMapEdits&&editor.hasFoxMapEdits());
+  }
+  function beforeLeave(event){
+    if(!saving&&!dirty())return;
+    event.preventDefault();event.returnValue='';
+  }
+  window.addEventListener('beforeunload',beforeLeave);
   select(false);
   buttons[2].onclick=poll;
   buttons[0].onclick=function(){preferActual=true;select(true);};
@@ -2008,6 +2035,9 @@ function mountLayout(){
     }
     buttons[0].disabled=false;
     select(preferActual);
+    showRevision();
+  }
+  function showRevision(){
     var when=Date.parse(latest.updatedAt);
     if(status.dataset.revision!==String(latest.revision)){
       status.innerHTML='<span></span> · <span>Last map update</span> <time></time>';
@@ -2016,7 +2046,7 @@ function mountLayout(){
       if(!latest.cities.length&&!latest.flags.length){
         var hint=document.createElement('strong');
         hint.style.display='block';
-        hint.textContent='Only HQ is on the server. In FOX Companion, open Review & sync and confirm the cities and flags.';
+        hint.textContent='Only HQ is on the server. Add positions here or scan them in FOX Companion.';
         status.appendChild(hint);
       }
       status.dataset.revision=String(latest.revision);
@@ -2024,12 +2054,68 @@ function mountLayout(){
     bar.querySelector('small').hidden=false;
     bar.querySelector('small time').textContent=new Date().toLocaleTimeString();
   }
+  function failedRead(){
+    var message='Could not check the server map. Try Refresh map.';
+    if(!dirty()){clear(message);return;}
+    status.textContent=message;
+    delete status.dataset.revision;
+  }
+  function denied(error){
+    return error&&['42501','PGRST301','PGRST303'].includes(error.code);
+  }
+  async function readForSave(){
+    if(!authorized()||!actual)throw Error('Map access unavailable.');
+    var r=await SB.rpc('fox_map_snapshot');
+    if(!authorized()||!actual)throw Error('Map access unavailable.');
+    if(denied(r.error)||(!r.error&&!r.data)){
+      clear('No map has been saved on the server yet.');
+      throw Error('Map access unavailable.');
+    }
+    if(r.error)throw Error('Could not check the saved map. Try again.');
+    return r.data;
+  }
+  window.FOXActualStore={save:async function(base,edited){
+    if(saving||!authorized()||!actual)throw Error('Map access unavailable.');
+    var changes=window.FOXMapChanges;
+    if(!changes)throw Error('Reload the tracker to enable map editing.');
+    var batch=changes.batch(base,edited);
+    saving=true;readId++;loading=false;buttons[2].disabled=true;
+    try{
+      var current=await readForSave();
+      // A lost response can follow a successful save. A retry must not repeat the write.
+      if(!changes.same(current,edited)){
+        if(current.revision!==base.revision||!changes.same(current,base)){
+          latest=current;display(actual);
+          throw Error('The server map changed. Review the newer map before saving.');
+        }
+        var result=await SB.rpc('fox_map_sync',{p_batch:batch});
+        if(!authorized()||!actual)throw Error('Map access unavailable.');
+        if(denied(result.error)){clear();throw Error('Map access unavailable.');}
+        if(result.error||!result.data||result.data.ok!==true){
+          throw Error(result.error&&result.error.code==='22023'?result.error.message:
+            'Save not confirmed. Your edits are still here. Try again.');
+        }
+        current=await readForSave();
+        if(current.revision<result.data.revision||!changes.same(current,edited)){
+          latest=current;display(actual);
+          throw Error('The saved map differs from your edits. Check the latest map before retrying.');
+        }
+      }
+      latest=current;showRevision();
+      return current;
+    }finally{
+      saving=false;buttons[2].disabled=false;
+    }
+  }};
   async function poll(){
-    if(stopped||loading||document.hidden||!panel.offsetWidth)return;
+    if(stopped||loading||saving||document.hidden||!panel.offsetWidth)return;
+    var id=++readId;
     loading=true;buttons[2].disabled=true;
     try{
       var r=await SB.rpc('fox_map_snapshot');
-      if(stopped||!U||U.id!==owner||!ADMIN){clear();bar.hidden=true;return;}
+      if(id!==readId)return;
+      if(!authorized()||denied(r.error)){clear();bar.hidden=true;return;}
+      bar.hidden=false;
       if(r.error)throw r.error;
       if(!r.data){clear('No map has been saved on the server yet.');return;}
       if(latest&&r.data.revision<latest.revision)throw Error('Older map revision');
@@ -2038,8 +2124,8 @@ function mountLayout(){
         actual=frame(url+'&view=actual','Actual map',display);
         actual.style.display='none';
       }else if(actual.contentWindow.showFoxMap)display(actual);
-    }catch(e){clear('Could not check the server map. Try Refresh map.');}
-    finally{loading=false;buttons[2].disabled=false;}
+    }catch(e){if(id===readId)failedRead();}
+    finally{if(id===readId){loading=false;buttons[2].disabled=false;}}
   }
   var timer=setInterval(poll,15000);
   document.addEventListener('visibilitychange',poll);
@@ -2049,7 +2135,9 @@ function mountLayout(){
   }
   var auth=SB.auth.onAuthStateChange(function(event,session){
     if(event!=='SIGNED_OUT'&&(!session||session.user.id===owner))return;
-    stopped=true;clear();clearInterval(timer);
+    stopped=true;readId++;clear();clearInterval(timer);
+    delete window.FOXActualStore;
+    window.removeEventListener('beforeunload',beforeLeave);
     document.removeEventListener('visibilitychange',poll);
     if(observer)observer.disconnect();
     if(auth&&auth.data)auth.data.subscription.unsubscribe();
