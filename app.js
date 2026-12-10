@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-11-backpack029',date:'2026-12-11',title:'FOX Backpack 0.29 for Android',points:['Download the 3.4 MB Backpack app from Resources or the sign-in page. Sign in with your FOX account to review and sync your items.']},
   {"id": "2026-12-10-sharedmap", "date": "2026-12-10", "title": "One shared alliance map", "points": ["Every signed-in FOX member can view Actual map. The map owner and R4 editors can save changes for everyone, including Bear Traps and other buildings."]},
   {"id": "2026-12-09-maptools", "date": "2026-12-09", "title": "Full tools in Actual map", "points": ["The site owner can place Bear Traps and other buildings, generate a layout, and import or export a plan from Actual map. Manually placed buildings and layout settings are saved in the current browser."]},
   {"id": "2026-12-09-mapedit", "date": "2026-12-09", "title": "Edit the actual alliance map", "points": ["The site owner can correct names, alliance tags and positions in Actual map. These edits leave every member’s Planned layout unchanged."]},
@@ -1318,12 +1319,47 @@ function touchProfile(){
       last_seen:new Date().toISOString()}).eq('id',U.id).then(function(){},function(){});
   }catch(e){}
 }
+function renderMapScannerDownload(){
+  $('map-scanner-download')?.remove();
+  if(!U||!R4ED)return;
+  var account=U.id;
+  var template=$('map-scanner-download-template');
+  template.after(template.content.cloneNode(true));
+  var button=$('get-map-scanner');
+  var status=$('map-scanner-download').querySelector('[role="status"]');
+  button.addEventListener('click',async function(){
+    if(!U||U.id!==account||!R4ED)return;
+    var filename='FOX-Map-Scanner-0.29.apk';
+    button.disabled=true;
+    status.textContent='Downloading Map Scanner…';
+    try{
+      var result=await SB.storage.from('fox-companion-private').download(filename);
+      if(result.error||!result.data)throw result.error||new Error('Missing APK');
+      if(!button.isConnected||!U||U.id!==account||!R4ED)return;
+      var url=URL.createObjectURL(result.data);
+      var link=document.createElement('a');
+      link.href=url;
+      link.download=filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(function(){URL.revokeObjectURL(url);},60000);
+      status.textContent='';
+    }catch(e){
+      status.textContent='Could not download Map Scanner. Check your connection and try again.';
+    }finally{
+      button.disabled=false;
+    }
+  });
+}
+
 /* Asked for on its own so a project without the admin column simply answers "no"
    and the tab stays hidden, rather than breaking the whole load. */
 function checkAdmin(profile){
   ADMIN=!!(profile&&profile.is_admin);
   R4ED=ADMIN||!!(profile&&profile.r4_editor);
   FORTRESS_ACCESS=ADMIN||!!(profile&&profile.r4_editor);
+  renderMapScannerDownload();
   var at=$('tab-admin'); if(at) at.hidden=!ADMIN;
   var ft=$('tab-fortress'); if(ft) ft.hidden=!FORTRESS_ACCESS;
   var fdt=$('tab-foundry'); if(fdt) fdt.hidden=!FORTRESS_ACCESS;
@@ -1806,6 +1842,7 @@ async function boot(){
   SB=window.supabase.createClient(CONFIG.url,CONFIG.key);
   SB.auth.onAuthStateChange(function(event,session){
     if(event==='SIGNED_OUT'||(U&&session&&session.user.id!==U.id)){
+      $('map-scanner-download')?.remove();
       resetPrivatePreview();syncCategories();
     }
   });
