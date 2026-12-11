@@ -66,7 +66,8 @@ def check_alliance_ranking(pg):
     expect(fortress.locator('tr[data-member-name="nixa"] .fr-power')).to_have_attribute('title', '346,288,007')
     expect(fortress.locator('tr[data-member-name="jimbothebimbo"] .fr-power')).to_have_attribute('title', '1,201,083')
     lady.locator('[data-field="contribution"]').select_option('4')
-    lady.locator('[data-field="role"]').select_option('max')
+    lady.locator('[data-field="contribution"]').select_option('max')
+    expect(lady.locator('[data-field="role"]')).to_have_value('r3')
     fortress.locator('[data-site="f1"]').check()
     allocation = fortress.get_by_role('spinbutton', name='Fortress No. 1 chests for Lady Cakes')
     allocation.fill('1')
@@ -76,7 +77,8 @@ def check_alliance_ranking(pg):
         const draft = JSON.parse(localStorage.getItem(key));
         delete draft.rosterRefreshThrough;
         draft.members = draft.members.filter(member => !['Nixa', 'LilGabby'].includes(member.name));
-        draft.members.find(member => member.name === 'Lady Cakes').power = 562234445;
+        const lady = draft.members.find(member => member.name === 'Lady Cakes');
+        Object.assign(lady, {power: 562234445, role: 'max', contribution: 4});
         draft.members.find(member => member.name === 'Lord Ahmed fathy').name = 'Ahmed fathy';
         draft.members.push({id: 'old-roster-member', name: 'SkyMnky', role: 'r4'});
         draft.allocation['f1-chests']['old-roster-member'] = 1;
@@ -95,7 +97,8 @@ def check_alliance_ranking(pg):
     expect(fortress.get_by_role('spinbutton', name='Fortress No. 1 chests for SkyMnky')).to_have_count(0)
     assert pg.evaluate("JSON.parse(localStorage.getItem('fox-fortress-rewards-u1')).allocation['f1-chests']['old-roster-member']") == 1
     expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,445')
-    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(lady.locator('[data-field="role"]')).to_have_value('r3')
+    expect(lady.locator('[data-field="contribution"]')).to_have_value('max')
     expect(allocation).to_have_value('1')
     count = fortress.locator('tr[data-member-name]').count()
     fortress.get_by_text('Import alliance ranking', exact=True).click()
@@ -104,7 +107,7 @@ def check_alliance_ranking(pg):
     apply = fortress.get_by_role('button', name='Apply ranking')
     rows = [
         {'rank': 1, 'name': 'Ranking test member', 'role': 'R2', 'power': 1037072226},
-        {'rank': 4, 'name': 'lady cakes', 'role': 'R3', 'power': 562234447},
+        {'rank': 4, 'name': 'lady cakes', 'role': 'R4', 'power': 562234447},
     ]
     def export(members):
         return json.dumps({'format': 'fox-alliance-ranking', 'version': 1, 'members': members})
@@ -124,7 +127,8 @@ def check_alliance_ranking(pg):
     apply.click()
     expect(fortress.locator('#fr-ranking-status')).to_have_text('Alliance ranking imported.')
     expect(fortress.locator('tr[data-member-name]')).to_have_count(count + 1)
-    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(lady.locator('[data-field="role"]')).to_have_value('r4')
+    expect(lady.locator('[data-field="contribution"]')).to_have_value('max')
     expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,447')
     expect(allocation).to_have_value('1')
     field.fill(export(rows))
@@ -137,8 +141,19 @@ def check_alliance_ranking(pg):
     assert open_tab(pg, 'fortress')
     expect(fortress.locator('tr[data-member-name="ranking test member"] [data-field="role"]')).to_have_value('r2')
     expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,447')
-    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(lady.locator('[data-field="role"]')).to_have_value('r4')
+    expect(lady.locator('[data-field="contribution"]')).to_have_value('max')
     expect(allocation).to_have_value('1')
+    special = 'Fortress No. 1 special reward'
+    for label in ('Available quantity', 'Per-player limit'):
+        cell = fortress.get_by_role('spinbutton', name=f'{label} for {special}', exact=True)
+        cell.fill('3')
+        cell.press('Tab')
+    fortress.get_by_role('button', name='Distribute by contribution').click()
+    expect(allocation).to_have_value('1')
+    fortress.locator('#fr-active-reward').select_option('f1-special')
+    expect(fortress.get_by_role('spinbutton', name=f'{special} for lady cakes', exact=True)).to_have_value('3')
+    expect(fortress.get_by_role('spinbutton', name=f'{special} for SuperR', exact=True)).to_have_value('0')
 
 
 def run(p, width, name):

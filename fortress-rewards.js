@@ -22,13 +22,11 @@
     { id: 's3', label: 'Stronghold No. 3', amount: 600 },
     { id: 's4', label: 'Stronghold No. 4', amount: 150 }
   ];
-  /* Roles: R1 to R5 share the rewards by contribution; only Max always receives the per-player maximum.
-     (11 Nov 2026: R4/R5 briefly became Max; restoreRanks() gives them back their R4/R5 role once.) */
-  var ROLES = ['r1', 'r2', 'r3', 'r4', 'r5', 'max'];
-  var ROLE_ORDER = { max: 0, r5: 1, r4: 2, r3: 3, r2: 4, r1: 5 };
+  var ROLES = ['r1', 'r2', 'r3', 'r4', 'r5'];
+  var ROLE_ORDER = { r5: 1, r4: 2, r3: 3, r2: 4, r1: 5 };
   function normRole(role) { return ROLES.indexOf(role) >= 0 ? role : 'r1'; }
-  function roleLabel(role) { return role === 'max' ? 'Max' : String(role).toUpperCase(); }
-  function isMax(member) { return member.role === 'max'; }
+  function roleLabel(role) { return String(role).toUpperCase(); }
+  function isMax(member) { return member.contribution === 'max'; }
   var LEADERS = [
     { name: 'Jim Lahey', role: 'r5' },
     { name: 'Lord Solo', role: 'r4' },
@@ -71,16 +69,21 @@
     state.rosterVersion = 1;
     save();
   }
-  function restoreRanks() {
-    if (state.rolesVersion === 2) return;
-    var known = {};
-    LEADERS.forEach(function (leader) { known[leader.name.toLowerCase()] = leader.role; });
-    (window.FOXFortressRoster || []).forEach(function (row) { if (row[2] === 'r4' || row[2] === 'r5') known[row[1].toLowerCase()] = row[2]; });
-    state.members.forEach(function (member) {
-      var rank = known[member.name.toLowerCase()];
-      if (member.role === 'max' && (rank === 'r4' || rank === 'r5')) member.role = rank;
+  function migrateMaxRoles() {
+    if (!state.members.some(function (member) { return member.role === 'max'; })) return;
+    var known = new Map();
+    LEADERS.forEach(function (leader) { known.set(memberKey(leader.name), leader.role); });
+    var refresh = window.FOXFortressRosterRefresh;
+    (window.FOXFortressRoster || []).concat(refresh ? refresh.rows : []).forEach(function (row) {
+      known.set(memberKey(row[1]), row[2]);
+      if (row[4]) known.set(memberKey(row[4]), row[2]);
     });
-    state.rolesVersion = 2;
+    state.members.forEach(function (member) {
+      if (member.role !== 'max') return;
+      member.contribution = 'max';
+      var role = member.allianceRole || known.get(memberKey(member.name));
+      member.role = normRole(role);
+    });
     save();
   }
   function applyKnownRewardLimits() {
@@ -101,7 +104,7 @@
   }
   function includedMembers() { return state.members.filter(function (member) { return !member.excluded; }); }
   function byName(a, b) { return a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }); }
-  /* "role": Max, R5, R4, R3, R2, R1, then by name; "name": by name only; "power": strongest first, then by name. */
+  /* "role": R5 to R1, then by name; "name": by name only; "power": strongest first, then by name. */
   var SORTS = ['role', 'name', 'power'];
   function sortMode(value, fallback) { return SORTS.indexOf(value) >= 0 ? value : fallback; }
   function sortedMembers(list, mode) {
@@ -145,10 +148,10 @@
         state = saved;
         state.sites = Array.isArray(state.sites) ? state.sites : [];
         state.allocation = state.allocation || {};
+        migrateMaxRoles();
         state.members.forEach(function (member) { member.role = normRole(member.role); });
         seedLeaders();
         seedRoster();
-        restoreRanks();
         applyKnownRewardLimits();
         refreshRoster();
         return;
@@ -162,7 +165,6 @@
       seedLeaders();
       seedRoster();
     }
-    restoreRanks();
     applyKnownRewardLimits();
     refreshRoster();
   }
@@ -183,10 +185,7 @@
     var updates = new Map(), additions = [];
     rows.forEach(function (row) {
       var member = members.get(memberKey(row.name));
-      if (member) updates.set(member.id, Object.assign({}, member, row, {
-        allianceRole: row.role,
-        role: isMax(member) ? 'max' : row.role
-      }));
+      if (member) updates.set(member.id, Object.assign({}, member, row));
       else additions.push(Object.assign({ id: id(), contribution: 1, excluded: false }, row));
     });
     return state.members.map(function (member) { return updates.get(member.id) || member; }).concat(additions);
@@ -353,8 +352,9 @@
     }).join('');
   }
   function contributionOptions(member) {
-    return [1, 2, 3, 4].map(function (value) {
-      return '<option value="' + value + '"' + (contribution(member) === value ? ' selected' : '') + '>' + value + '</option>';
+    var selected = isMax(member) ? 'max' : contribution(member);
+    return [1, 2, 3, 4, 'max'].map(function (value) {
+      return '<option value="' + value + '"' + (selected === value ? ' selected' : '') + '>' + (value === 'max' ? 'Max' : value) + '</option>';
     }).join('');
   }
   function render(resetRanking) {
@@ -371,10 +371,9 @@
     var memberRows = sortedMembers(state.members, memberSort).map(function (member) {
       return '<tr data-member-name="' + escapeHTML(member.name.toLowerCase()) + '" class="' + (member.excluded ? 'fr-ignored' : '') + '"><th scope="row"><div class="fr-member-name"><input type="text" maxlength="60" value="' + escapeHTML(member.name) + '" data-member="' + member.id + '" data-field="name" aria-label="Member name"><button type="button" class="fr-remove" data-remove-member="' + member.id + '" aria-label="Remove ' + escapeHTML(member.name) + '">×</button></div></th>' +
         '<td><input type="checkbox" data-member="' + member.id + '" data-field="excluded" aria-label="Exclude ' + escapeHTML(member.name) + ' from calculations"' + (member.excluded ? ' checked' : '') + '></td>' +
-        '<td><select data-member="' + member.id + '" data-field="role" aria-label="Role for ' + escapeHTML(member.name) + '">' + roleOptions(member) + '</select>' +
-        (isMax(member) && /^r[1-5]$/.test(member.allianceRole) ? ' <small>' + roleLabel(member.allianceRole) + '</small>' : '') + '</td>' +
+        '<td><select data-member="' + member.id + '" data-field="role" aria-label="Role for ' + escapeHTML(member.name) + '">' + roleOptions(member) + '</select></td>' +
         '<td class="fr-power" title="' + (powerNumber(member.power) ? powerNumber(member.power).toLocaleString('en-US') : 'Unknown') + '">' + powerLabel(member.power) + '</td>' +
-        '<td>' + (isMax(member) ? '—' : '<select data-member="' + member.id + '" data-field="contribution" aria-label="Contribution for ' + escapeHTML(member.name) + '">' + contributionOptions(member) + '</select>') + '</td></tr>';
+        '<td><select data-member="' + member.id + '" data-field="contribution" aria-label="Contribution for ' + escapeHTML(member.name) + '">' + contributionOptions(member) + '</select></td></tr>';
     }).join('');
     var rewardRows = state.rewards.map(function (reward) {
       var total = rewardTotal(reward), quantity = integer(reward.quantity);
@@ -392,7 +391,7 @@
     var allocationRows = activeReward ? '<div class="fr-alloc-card"><h4>' + escapeHTML(activeReward.name) + '<span>' + rewardTotal(activeReward) + ' / ' + integer(activeReward.quantity) + '</span></h4>' +
       (includedMembers().length ? '<div class="fr-alloc-grid">' + sortedMembers(includedMembers(), allocSort).map(function (member) {
         var value = assigned(activeReward, member), over = integer(activeReward.cap) && value > integer(activeReward.cap);
-        return '<label class="' + (over ? 'fr-bad' : '') + '"><span>' + escapeHTML(member.name) + ' <em>' + roleLabel(member.role) + (powerNumber(member.power) ? ' · ' + powerLabel(member.power) : '') + '</em></span><input type="number" min="0" max="100000" value="' + value + '" data-cell-reward="' + activeReward.id + '" data-cell-member="' + member.id + '" aria-label="' + escapeHTML(activeReward.name + ' for ' + member.name) + '"></label>';
+      return '<label class="' + (over ? 'fr-bad' : '') + '"><span>' + escapeHTML(member.name) + ' <em>' + roleLabel(member.role) + (isMax(member) ? ' · Max' : '') + (powerNumber(member.power) ? ' · ' + powerLabel(member.power) : '') + '</em></span><input type="number" min="0" max="100000" value="' + value + '" data-cell-reward="' + activeReward.id + '" data-cell-member="' + member.id + '" aria-label="' + escapeHTML(activeReward.name + ' for ' + member.name) + '"></label>';
       }).join('') + '</div>' : '<p class="fr-empty">Add members to assign rewards.</p>') + '</div>' : '';
     var siteCards = SITES.map(function (site) {
       var selected = state.sites.indexOf(site.id) >= 0;
@@ -402,7 +401,7 @@
     root.innerHTML = '<div class="fr-head"><div><h2>Fortress rewards</h2><p>Prepare an alliance distribution, then copy it for R4/R5 assignment in game.</p></div><span class="fr-local">Saved in this browser</span></div>' +
       '<div class="fr-layout"><div class="fr-main">' +
       '<section class="fr-card"><div class="fr-card-head"><h3>Current sites</h3><span>' + state.sites.length + ' selected</span></div><p>Select only the fortresses and strongholds your alliance currently controls. Their chests and special rewards are added below.</p><div class="fr-sites">' + siteCards + '</div><p class="fr-note">Special reward names can be edited in the reward pools.</p></section>' +
-      '<section class="fr-card"><div class="fr-card-head"><h3>1. Members</h3><span>' + state.members.length + '</span></div><p>Members with the Max role receive the per-player maximum. Excluded members are ignored. Paste one additional name per line.</p>' +
+      '<section class="fr-card"><div class="fr-card-head"><h3>1. Members</h3><span>' + state.members.length + '</span></div><p>Excluded members are ignored. Paste one additional name per line.</p>' +
       '<div class="fr-add"><textarea id="fr-names" rows="3" placeholder="One member per line" aria-label="Member names"></textarea><button type="button" class="fr-primary" data-action="add-members">Add members</button></div>' +
       '<details class="fr-ranking"' + (rankingOpen ? ' open' : '') + '><summary>Import alliance ranking</summary>' +
       '<p>Paste an alliance ranking export to add or update scanned members.</p>' +
@@ -412,7 +411,7 @@
       '<button type="button" class="fr-primary" id="fr-ranking-apply" data-action="apply-ranking" disabled>Apply ranking</button>' +
       '<p id="fr-ranking-status" role="status"></p></details>' +
       (state.members.length ? '<div class="fr-list-tools"><input id="fr-member-search" type="search" placeholder="Find member" aria-label="Find member">' + sortButtons('members', memberSort, 'Sort members') + '</div><div class="fr-scroll fr-members-scroll"><table><thead><tr><th>Member</th><th>Exclude</th><th>Role</th><th>Power</th><th>Contribution</th></tr></thead><tbody>' + memberRows + '</tbody></table></div>' : '<p class="fr-empty">No members yet.</p>') +
-      '<p class="fr-note">Contribution rates each member’s engagement from 1 to 4. Max members do not need a rating.</p></section>' +
+      '<p class="fr-note">Set Contribution to Max to give a member the per-player limit for each reward.</p></section>' +
       '<section class="fr-card"><div class="fr-card-head"><h3>2. Reward pools</h3><span>' + state.rewards.length + '</span></div><p>Enter the in-game per-player maximum for each pool before giving Max members their full share.</p>' +
       '<div class="fr-add fr-add-reward"><input id="fr-reward-name" type="text" maxlength="80" placeholder="Reward name" aria-label="Reward name"><input id="fr-reward-quantity" type="number" min="1" max="100000" value="1" aria-label="Available quantity"><input id="fr-reward-cap" type="number" min="0" max="100000" value="0" aria-label="Per-player limit"><button type="button" class="fr-primary" data-action="add-reward">Add reward</button></div>' +
       (state.rewards.length ? '<div class="fr-scroll"><table><thead><tr><th>Reward</th><th>Available</th><th>Limit / player</th><th>Assigned</th><th></th></tr></thead><tbody>' + rewardRows + '</tbody></table></div>' : '<p class="fr-empty">No reward pools yet.</p>') + '</section>' +
@@ -554,7 +553,7 @@
       if (member) {
         if (target.dataset.field === 'name') member.name = target.value.trim().slice(0, 60) || member.name;
         else if (target.dataset.field === 'role') member.role = normRole(target.value);
-        else if (target.dataset.field === 'contribution' && !isMax(member)) member.contribution = Math.min(4, Math.max(1, integer(target.value)));
+        else if (target.dataset.field === 'contribution') member.contribution = target.value === 'max' ? 'max' : Math.min(4, Math.max(1, integer(target.value)));
         else if (target.dataset.field === 'power') member.power = powerNumber(target.value);
         else if (target.dataset.field === 'excluded') {
           member.excluded = target.checked;

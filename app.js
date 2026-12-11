@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-11-fortress-max-contribution',date:'2026-12-11',title:'Max contribution in Fortress rewards',points:['Set Contribution to Max to give a member the per-player limit for each reward.']},
   {id:'2026-12-11-fortress-roster',date:'2026-12-11',title:'Fortress rewards roster update',points:['All 100 alliance power rankings are now reflected in the Fortress rewards roster.']},
   {id:'2026-12-11-alliance-ranking',date:'2026-12-11',title:'Import alliance ranking',points:['Review a ranking export in Fortress rewards before updating member roles and power.']},
   {id:'2026-12-11-backpack030',date:'2026-12-11',title:'FOX Backpack 0.30 for Android',points:['Scan the Speedup tab of Resource & Speedup Summary with Day(s) selected to update all six speedup categories.','The Backpack grid now recognizes 8-hour General Speedups. Review the totals before saving.']},

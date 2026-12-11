@@ -142,6 +142,8 @@ Next SvS date and MUR rate (read-only for members; an admin also sees a date pic
 
 New drafts start with all 100 members from the 11 December 2026 Power Rankings. Existing drafts merge those rows by name and mark members from the older built-in roster as excluded if they are absent from the complete ranking. This update preserves their saved allocation entries and leaves manually added names in the draft.
 
+Set **Contribution** to **Max** for members who should receive the per-player limit from each reward pool when you select **Distribute by contribution**. Roles R1–R5 are independent of contribution. Existing Max roles move to Max contribution and recover the member's alliance role where available.
+
 Paste an export under **Members → Import alliance ranking**, review the list, then select **Apply ranking**. The import matches names case-insensitively after Unicode NFC normalization. It preserves reward allocations, contribution, exclusions, and the Max distribution role. Members missing from a partial scan stay in the roster. The draft is saved in the current browser for the signed-in account.
 
 Export format: `{"format":"fox-alliance-ranking","version":1,"members":[{"rank":1,"name":"SuperR","role":"R2","power":1037072225}]}`. Each entry needs a unique position and name, an alliance role from R1 through R5, and a positive integer power. Merge overlapping screenshots and review ambiguous names in the scanner before exporting.
