@@ -629,6 +629,7 @@ document.addEventListener('keydown',function(e){
    Newest first. Add an entry with every change members will notice. Each id must be
    new, because the newest id a member has closed is what marks the rest as seen. */
 var UPDATES=[
+  {id:'2026-12-11-backpack030',date:'2026-12-11',title:'FOX Backpack 0.30 for Android',points:['Scan the Speedup tab of Resource & Speedup Summary with Day(s) selected to update all six speedup categories.','The Backpack grid now recognizes 8-hour General Speedups. Review the totals before saving.']},
   {id:'2026-12-11-backpack029',date:'2026-12-11',title:'FOX Backpack 0.29 for Android',points:['Download the 3.4 MB Backpack app from Resources or the sign-in page. Sign in with your FOX account to review and sync your items.']},
   {"id": "2026-12-10-sharedmap", "date": "2026-12-10", "title": "One shared alliance map", "points": ["Every signed-in FOX member can view Actual map. The map owner and R4 editors can save changes for everyone, including Bear Traps and other buildings."]},
   {"id": "2026-12-09-maptools", "date": "2026-12-09", "title": "Full tools in Actual map", "points": ["The site owner can place Bear Traps and other buildings, generate a layout, and import or export a plan from Actual map. Manually placed buildings and layout settings are saved in the current browser."]},
