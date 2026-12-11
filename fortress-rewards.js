@@ -150,17 +150,129 @@
         seedRoster();
         restoreRanks();
         applyKnownRewardLimits();
+        refreshRoster();
         return;
       }
     } catch (e) { /* Start with an empty draft if browser storage is unavailable. */ }
     state = empty();
-    seedLeaders();
-    seedRoster();
+    if (window.FOXFortressRosterRefresh && window.FOXFortressRosterRefresh.complete) {
+      state.leadersSeeded = true;
+      state.rosterVersion = 1;
+    } else {
+      seedLeaders();
+      seedRoster();
+    }
     restoreRanks();
     applyKnownRewardLimits();
+    refreshRoster();
   }
-  function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) { /* Export remains available. */ }
+  function save(draft) {
+    try { localStorage.setItem(storageKey, JSON.stringify(draft || state)); return true; }
+    catch (e) { return false; }
+  }
+  function memberKey(name) { return name.trim().normalize('NFC').toLowerCase(); }
+  function indexMembers() {
+    var members = new Map();
+    state.members.forEach(function (member) {
+      var key = memberKey(member.name);
+      members.set(key, members.has(key) ? null : member);
+    });
+    return members;
+  }
+  function mergeRanking(rows, members) {
+    var updates = new Map(), additions = [];
+    rows.forEach(function (row) {
+      var member = members.get(memberKey(row.name));
+      if (member) updates.set(member.id, Object.assign({}, member, row, {
+        allianceRole: row.role,
+        role: isMax(member) ? 'max' : row.role
+      }));
+      else additions.push(Object.assign({ id: id(), contribution: 1, excluded: false }, row));
+    });
+    return state.members.map(function (member) { return updates.get(member.id) || member; }).concat(additions);
+  }
+  function refreshRoster() {
+    var refresh = window.FOXFortressRosterRefresh;
+    if (!refresh || state.rosterRefreshDate > refresh.date) return;
+    // The first release of this snapshot saved only the date and included ranks 1–29.
+    var through = state.rosterRefreshDate === refresh.date ? state.rosterRefreshThrough || 29 : 0;
+    var pending = refresh.rows.filter(function (row) { return row[0] > through; });
+    if (!pending.length) return;
+    var members = indexMembers();
+    var rows = pending.map(function (row) {
+      var key = memberKey(row[1]), member = members.get(key);
+      if (member === undefined && row[4]) {
+        member = members.get(memberKey(row[4]));
+        if (member) members.set(key, member);
+      }
+      if (member === null) return null;
+      return { rank: row[0], name: member && !row[4] ? member.name : row[1], role: row[2], power: row[3] };
+    }).filter(Boolean);
+    state.members = mergeRanking(rows, members);
+    if (refresh.complete) {
+      var current = new Set(refresh.rows.map(function (row) { return memberKey(row[1]); }));
+      var historical = new Set((window.FOXFortressRoster || []).map(function (row) { return memberKey(row[1]); }));
+      LEADERS.forEach(function (leader) { historical.add(memberKey(leader.name)); });
+      state.members.forEach(function (member) {
+        var key = memberKey(member.name);
+        if (historical.has(key) && !current.has(key)) member.excluded = true;
+      });
+    }
+    state.rosterRefreshDate = refresh.date;
+    state.rosterRefreshThrough = pending[pending.length - 1][0];
+    save();
+  }
+  function parseRanking(raw) {
+    if (raw.length > 50000) return null;
+    var scan;
+    try { scan = JSON.parse(raw); } catch (e) { return null; }
+    if (!scan || scan.format !== 'fox-alliance-ranking' || scan.version !== 1 ||
+        !Array.isArray(scan.members) || !scan.members.length || scan.members.length > 200) return null;
+    var names = new Set(), ranks = new Set(), rows = [];
+    for (var row of scan.members) {
+      if (!row || typeof row.name !== 'string' || !row.name.trim() || row.name.trim().length > 60 ||
+          /[\u0000-\u001f\u007f]/.test(row.name) || typeof row.role !== 'string' || !/^r[1-5]$/i.test(row.role) ||
+          !Number.isSafeInteger(row.power) || row.power <= 0 || row.power > 1000000000000 ||
+          !Number.isSafeInteger(row.rank) || row.rank < 1 || row.rank > 200) return null;
+      var name = row.name.trim(), key = memberKey(name);
+      if (names.has(key) || ranks.has(row.rank)) return null;
+      names.add(key);
+      ranks.add(row.rank);
+      rows.push({ name: name, role: row.role.toLowerCase(), rank: row.rank, power: row.power });
+    }
+    return rows.sort(function (a, b) { return a.rank - b.rank; });
+  }
+  function importRanking(apply) {
+    var input = root.querySelector('#fr-ranking'), status = root.querySelector('#fr-ranking-status');
+    var preview = root.querySelector('#fr-ranking-preview'), confirm = root.querySelector('#fr-ranking-apply');
+    var rows = parseRanking(input.value);
+    if (!rows) {
+      status.textContent = 'Use a valid FOX alliance ranking export with unique names and ranks.';
+      return;
+    }
+    var members = indexMembers();
+    if (rows.some(function (row) { return members.get(memberKey(row.name)) === null; })) {
+      status.textContent = 'Resolve duplicate member names in Fortress rewards before importing.';
+      return;
+    }
+    if (!apply) {
+      preview.innerHTML = rows.map(function (row) {
+        var action = members.has(memberKey(row.name)) ? 'Existing member' : 'New member';
+        return '<li value="' + row.rank + '"><span translate="no">' + escapeHTML(row.name) + ' · ' + roleLabel(row.role) + ' · ' + row.power.toLocaleString('en-US') + '</span> <small>' + action + '</small></li>';
+      }).join('');
+      confirm.disabled = false;
+      status.textContent = 'Check the names, roles and power before applying.';
+      return;
+    }
+    var draft = Object.assign({}, state, { members: mergeRanking(rows, members) });
+    if (!save(draft)) {
+      status.textContent = 'Could not save the ranking in this browser.';
+      return;
+    }
+    state = draft;
+    input.value = '';
+    render();
+    root.querySelector('#fr-ranking-status').textContent = 'Alliance ranking imported.';
   }
   function assigned(reward, member) {
     if (member.excluded) return 0;
@@ -245,18 +357,22 @@
       return '<option value="' + value + '"' + (contribution(member) === value ? ' selected' : '') + '>' + value + '</option>';
     }).join('');
   }
-  function render() {
+  function render(resetRanking) {
     if (!root) return;
     var oldSearch = root.querySelector('#fr-member-search');
     var searchText = oldSearch ? oldSearch.value : '';
     var oldList = root.querySelector('.fr-members-scroll');
     var listScroll = oldList ? oldList.scrollTop : 0;
+    var oldRanking = resetRanking ? null : root.querySelector('#fr-ranking');
+    var rankingText = oldRanking ? oldRanking.value : '';
+    var rankingOpen = oldRanking && oldRanking.closest('details').open;
     var s = stats();
     var memberSort = sortMode(state.memberSort, 'role'), allocSort = sortMode(state.allocSort, 'name');
     var memberRows = sortedMembers(state.members, memberSort).map(function (member) {
       return '<tr data-member-name="' + escapeHTML(member.name.toLowerCase()) + '" class="' + (member.excluded ? 'fr-ignored' : '') + '"><th scope="row"><div class="fr-member-name"><input type="text" maxlength="60" value="' + escapeHTML(member.name) + '" data-member="' + member.id + '" data-field="name" aria-label="Member name"><button type="button" class="fr-remove" data-remove-member="' + member.id + '" aria-label="Remove ' + escapeHTML(member.name) + '">×</button></div></th>' +
         '<td><input type="checkbox" data-member="' + member.id + '" data-field="excluded" aria-label="Exclude ' + escapeHTML(member.name) + ' from calculations"' + (member.excluded ? ' checked' : '') + '></td>' +
-        '<td><select data-member="' + member.id + '" data-field="role" aria-label="Role for ' + escapeHTML(member.name) + '">' + roleOptions(member) + '</select></td>' +
+        '<td><select data-member="' + member.id + '" data-field="role" aria-label="Role for ' + escapeHTML(member.name) + '">' + roleOptions(member) + '</select>' +
+        (isMax(member) && /^r[1-5]$/.test(member.allianceRole) ? ' <small>' + roleLabel(member.allianceRole) + '</small>' : '') + '</td>' +
         '<td class="fr-power" title="' + (powerNumber(member.power) ? powerNumber(member.power).toLocaleString('en-US') : 'Unknown') + '">' + powerLabel(member.power) + '</td>' +
         '<td>' + (isMax(member) ? '—' : '<select data-member="' + member.id + '" data-field="contribution" aria-label="Contribution for ' + escapeHTML(member.name) + '">' + contributionOptions(member) + '</select>') + '</td></tr>';
     }).join('');
@@ -286,8 +402,15 @@
     root.innerHTML = '<div class="fr-head"><div><h2>Fortress rewards</h2><p>Prepare an alliance distribution, then copy it for R4/R5 assignment in game.</p></div><span class="fr-local">Saved in this browser</span></div>' +
       '<div class="fr-layout"><div class="fr-main">' +
       '<section class="fr-card"><div class="fr-card-head"><h3>Current sites</h3><span>' + state.sites.length + ' selected</span></div><p>Select only the fortresses and strongholds your alliance currently controls. Their chests and special rewards are added below.</p><div class="fr-sites">' + siteCards + '</div><p class="fr-note">Special reward names can be edited in the reward pools.</p></section>' +
-      '<section class="fr-card"><div class="fr-card-head"><h3>1. Members</h3><span>' + state.members.length + '</span></div><p>Members with the Max role receive the per-player maximum. Excluded members, including Ricky Lahey, are ignored. Paste one additional name per line.</p>' +
+      '<section class="fr-card"><div class="fr-card-head"><h3>1. Members</h3><span>' + state.members.length + '</span></div><p>Members with the Max role receive the per-player maximum. Excluded members are ignored. Paste one additional name per line.</p>' +
       '<div class="fr-add"><textarea id="fr-names" rows="3" placeholder="One member per line" aria-label="Member names"></textarea><button type="button" class="fr-primary" data-action="add-members">Add members</button></div>' +
+      '<details class="fr-ranking"' + (rankingOpen ? ' open' : '') + '><summary>Import alliance ranking</summary>' +
+      '<p>Paste an alliance ranking export to add or update scanned members.</p>' +
+      '<div class="fr-add"><textarea id="fr-ranking" rows="3" maxlength="50000" aria-label="Alliance ranking export"></textarea>' +
+      '<button type="button" class="fr-secondary" data-action="review-ranking">Review ranking</button></div>' +
+      '<ol id="fr-ranking-preview" class="fr-scroll"></ol>' +
+      '<button type="button" class="fr-primary" id="fr-ranking-apply" data-action="apply-ranking" disabled>Apply ranking</button>' +
+      '<p id="fr-ranking-status" role="status"></p></details>' +
       (state.members.length ? '<div class="fr-list-tools"><input id="fr-member-search" type="search" placeholder="Find member" aria-label="Find member">' + sortButtons('members', memberSort, 'Sort members') + '</div><div class="fr-scroll fr-members-scroll"><table><thead><tr><th>Member</th><th>Exclude</th><th>Role</th><th>Power</th><th>Contribution</th></tr></thead><tbody>' + memberRows + '</tbody></table></div>' : '<p class="fr-empty">No members yet.</p>') +
       '<p class="fr-note">Contribution rates each member’s engagement from 1 to 4. Max members do not need a rating.</p></section>' +
       '<section class="fr-card"><div class="fr-card-head"><h3>2. Reward pools</h3><span>' + state.rewards.length + '</span></div><p>Enter the in-game per-player maximum for each pool before giving Max members their full share.</p>' +
@@ -303,6 +426,7 @@
     if (newSearch) { newSearch.value = searchText; onInput({ target: newSearch }); }
     var newList = root.querySelector('.fr-members-scroll');
     if (newList) newList.scrollTop = listScroll;
+    root.querySelector('#fr-ranking').value = rankingText;
     applyAllocationFilter();
   }
   function applyAllocationFilter() {
@@ -336,6 +460,12 @@
   }
   function message(value) { var el = root.querySelector('#fr-message'); if (el) el.textContent = value; }
   function onInput(event) {
+    if (event.target.id === 'fr-ranking') {
+      root.querySelector('#fr-ranking-preview').textContent = '';
+      root.querySelector('#fr-ranking-status').textContent = '';
+      root.querySelector('#fr-ranking-apply').disabled = true;
+      return;
+    }
     if (event.target.id !== 'fr-member-search') return;
     var query = event.target.value.trim().toLowerCase();
     root.querySelectorAll('tr[data-member-name]').forEach(function (row) {
@@ -345,6 +475,10 @@
   function onClick(event) {
     var button = event.target.closest('button');
     if (!button || !root.contains(button)) return;
+    if (button.dataset.action === 'review-ranking' || button.dataset.action === 'apply-ranking') {
+      importRanking(button.dataset.action === 'apply-ranking');
+      return;
+    }
     if (button.dataset.sortMembers) state.memberSort = sortMode(button.dataset.sortMembers, 'role');
     else if (button.dataset.sortAlloc) state.allocSort = sortMode(button.dataset.sortAlloc, 'name');
     else if (button.dataset.removeMember) {
@@ -442,7 +576,7 @@
     var key = 'fox-fortress-rewards-' + (accountId || 'guest');
     if (root === host && storageKey === key) return;
     if (root) { root.removeEventListener('click', onClick); root.removeEventListener('change', onChange); root.removeEventListener('input', onInput); }
-    root = host; storageKey = key; load(); render();
+    root = host; storageKey = key; load(); render(true);
     root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('input', onInput);
   } };
 }());

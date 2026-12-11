@@ -855,6 +855,9 @@ html[lang="de"] #p-charms .cost:before,html[lang="de"] #p-charms .phone .cost:be
 .fr-site strong,.fr-site small{display:block}.fr-site strong{font-size:12px}.fr-site small{color:var(--muted);font-size:10px}
 .fr-add{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}.fr-add textarea{flex:1;min-width:0;resize:vertical}
 .fr-add-reward input:first-child{flex:2}.fr-add-reward input[type=number]{width:94px}
+.fr-ranking{margin:0 0 12px}.fr-ranking summary{cursor:pointer;color:var(--ice)}
+.fr-ranking ol{max-height:14rem;padding-inline-start:2.5rem}.fr-ranking ol:empty,.fr-ranking p:empty{display:none}
+.fr-ranking li small{color:var(--muted);margin-inline-start:.45em}
 #p-fortress input:not([type=checkbox]),#p-fortress textarea,#p-fortress select{background:var(--edit);border:1px solid var(--edit-b);border-radius:5px;color:var(--ink);padding:8px;font:inherit}
 #p-fortress input:focus-visible,#p-fortress textarea:focus-visible,#p-fortress select:focus-visible,#p-fortress button:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 #p-fortress button{font:inherit;cursor:pointer}#p-fortress button:disabled{cursor:not-allowed;opacity:.5}

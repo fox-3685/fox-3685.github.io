@@ -29,6 +29,7 @@ CATEGORIES['gear'] = 'planner'
 CATEGORIES['widgets'] = 'planner'
 TABS.append('svs-prep')
 CATEGORIES['svs-prep'] = 'resources'
+CATEGORIES['fortress'] = 'alliance'
 
 def open_tab(pg, tab):
     pg.click(f'#category-nav button[data-category="{CATEGORIES[tab]}"]')
@@ -54,6 +55,90 @@ def route(r):
     if u.startswith('file://'):
         return r.continue_()
     return r.fulfill(body='', status=200)  # fonts, CDNs: not needed offline
+
+
+def check_alliance_ranking(pg):
+    assert open_tab(pg, 'fortress')
+    fortress = pg.locator('#p-fortress')
+    lady = fortress.locator('tr[data-member-name="lady cakes"]')
+    expect(fortress.locator('tr[data-member-name]')).to_have_count(100)
+    expect(fortress.locator('tr[data-member-name="superr"] .fr-power')).to_have_attribute('title', '1,037,072,225')
+    expect(fortress.locator('tr[data-member-name="nixa"] .fr-power')).to_have_attribute('title', '346,288,007')
+    expect(fortress.locator('tr[data-member-name="jimbothebimbo"] .fr-power')).to_have_attribute('title', '1,201,083')
+    lady.locator('[data-field="contribution"]').select_option('4')
+    lady.locator('[data-field="role"]').select_option('max')
+    fortress.locator('[data-site="f1"]').check()
+    allocation = fortress.get_by_role('spinbutton', name='Fortress No. 1 chests for Lady Cakes')
+    allocation.fill('1')
+    allocation.press('Tab')
+    pg.evaluate('''() => {
+        const key = 'fox-fortress-rewards-u1';
+        const draft = JSON.parse(localStorage.getItem(key));
+        delete draft.rosterRefreshThrough;
+        draft.members = draft.members.filter(member => !['Nixa', 'LilGabby'].includes(member.name));
+        draft.members.find(member => member.name === 'Lady Cakes').power = 562234445;
+        draft.members.find(member => member.name === 'Lord Ahmed fathy').name = 'Ahmed fathy';
+        draft.members.push({id: 'old-roster-member', name: 'SkyMnky', role: 'r4'});
+        draft.allocation['f1-chests']['old-roster-member'] = 1;
+        localStorage.setItem(key, JSON.stringify(draft));
+    }''')
+    pg.reload()
+    pg.locator('#category-nav button[data-category="alliance"]').wait_for()
+    pg.evaluate("document.querySelector('#news')?.remove()")
+    assert open_tab(pg, 'fortress')
+    expect(fortress.locator('tr[data-member-name="nixa"] .fr-power')).to_have_attribute('title', '346,288,007')
+    expect(fortress.locator('tr[data-member-name="lilgabby"] .fr-power')).to_have_attribute('title', '283,663,280')
+    expect(fortress.locator('tr[data-member-name="getpaid33"] [data-field="role"]')).to_have_value('r3')
+    expect(fortress.locator('tr[data-member-name="lord ahmed fathy"] .fr-power')).to_have_attribute('title', '393,246,795')
+    expect(fortress.locator('tr[data-member-name="ahmed fathy"]')).to_have_count(0)
+    expect(fortress.locator('tr[data-member-name="skymnky"] [data-field="excluded"]')).to_be_checked()
+    expect(fortress.get_by_role('spinbutton', name='Fortress No. 1 chests for SkyMnky')).to_have_count(0)
+    assert pg.evaluate("JSON.parse(localStorage.getItem('fox-fortress-rewards-u1')).allocation['f1-chests']['old-roster-member']") == 1
+    expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,445')
+    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(allocation).to_have_value('1')
+    count = fortress.locator('tr[data-member-name]').count()
+    fortress.get_by_text('Import alliance ranking', exact=True).click()
+    field = fortress.locator('#fr-ranking')
+    review = fortress.get_by_role('button', name='Review ranking')
+    apply = fortress.get_by_role('button', name='Apply ranking')
+    rows = [
+        {'rank': 1, 'name': 'Ranking test member', 'role': 'R2', 'power': 1037072226},
+        {'rank': 4, 'name': 'lady cakes', 'role': 'R3', 'power': 562234447},
+    ]
+    def export(members):
+        return json.dumps({'format': 'fox-alliance-ranking', 'version': 1, 'members': members})
+
+    field.fill(export(rows + [dict(rows[0], rank=2)]))
+    review.click()
+    expect(apply).to_be_disabled()
+    expect(fortress.locator('tr[data-member-name]')).to_have_count(count)
+    field.fill(export(rows))
+    review.click()
+    expect(fortress.locator('#fr-ranking-preview li')).to_have_count(2)
+    expect(fortress.locator('#fr-ranking-preview li small')).to_have_text(['New member', 'Existing member'])
+    expect(fortress.locator('tr[data-member-name]')).to_have_count(count)
+    field.fill(export(rows) + ' ')
+    expect(apply).to_be_disabled()
+    review.click()
+    apply.click()
+    expect(fortress.locator('#fr-ranking-status')).to_have_text('Alliance ranking imported.')
+    expect(fortress.locator('tr[data-member-name]')).to_have_count(count + 1)
+    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,447')
+    expect(allocation).to_have_value('1')
+    field.fill(export(rows))
+    review.click()
+    apply.click()
+    expect(fortress.locator('tr[data-member-name]')).to_have_count(count + 1)
+    pg.reload()
+    pg.locator('#category-nav button[data-category="alliance"]').wait_for()
+    pg.evaluate("document.querySelector('#news')?.remove()")
+    assert open_tab(pg, 'fortress')
+    expect(fortress.locator('tr[data-member-name="ranking test member"] [data-field="role"]')).to_have_value('r2')
+    expect(lady.locator('.fr-power')).to_have_attribute('title', '562,234,447')
+    expect(lady.locator('[data-field="role"]')).to_have_value('max')
+    expect(allocation).to_have_value('1')
 
 
 def run(p, width, name):
@@ -313,6 +398,7 @@ def run(p, width, name):
         assert 'Team D: ⭐Captain' in text_plan
         cf.locator('#planImg').wait_for(state='visible')
 
+    check_alliance_ranking(pg)
     b.close()
     return errs
 

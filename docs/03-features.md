@@ -138,6 +138,14 @@ Next SvS date and MUR rate (read-only for members; an admin also sees a date pic
   - Admin: the same, plus inline text inputs (name, frequency, remarks, UTC time), Add task per section, × remove task (confirm), ▲▼ move within a section (`r4Move`: swap, then renumber the section's `sort` from its lowest value, saving only the rows that changed), and a "Manage the R4 list" card (rename, remove with confirm, add).
   - Table classes: `.adm` = tick editing (chips on phones), `.full` = admin editing.
 
+## Fortress rewards alliance ranking import
+
+New drafts start with all 100 members from the 11 December 2026 Power Rankings. Existing drafts merge those rows by name and mark members from the older built-in roster as excluded if they are absent from the complete ranking. This update preserves their saved allocation entries and leaves manually added names in the draft.
+
+Paste an export under **Members → Import alliance ranking**, review the list, then select **Apply ranking**. The import matches names case-insensitively after Unicode NFC normalization. It preserves reward allocations, contribution, exclusions, and the Max distribution role. Members missing from a partial scan stay in the roster. The draft is saved in the current browser for the signed-in account.
+
+Export format: `{"format":"fox-alliance-ranking","version":1,"members":[{"rank":1,"name":"SuperR","role":"R2","power":1037072225}]}`. Each entry needs a unique position and name, an alliance role from R1 through R5, and a positive integer power. Merge overlapping screenshots and review ambiguous names in the scanner before exporting.
+
 ## Foundry planner (R4 and admin only)
 
 `foundry.html` is a self-contained page (its own CSS and JS, map image embedded as base64) loaded in an iframe by `mountFoundry()` the first time the Alliance → Foundry planner tab opens. Access follows `FORTRESS_ACCESS` (admin or `profiles.r4_editor`), like Fortress rewards. Nothing is stored in Supabase: each viewer's plans live in their own browser (`localStorage`, keys `fox-foundry-war-room-v4-L1` / `-L2`, plus `-legion` for the selected legion), so plans are shared between R4s with the "Copy plan code" / "Load pasted code" buttons.
